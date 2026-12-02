@@ -541,7 +541,11 @@
     "importRowError": "Row {row}: {message}",
     "importSuccessToast": "Successfully imported {count} {entity}",
     "importWarningToast": "Import completed with {success} successes and {failure} failures",
-    "importErrorToast": "Failed to import {entity}"
+    "importErrorToast": "Failed to import {entity}",
+    "deleteBlockedInUse": "\"{name}\" cannot be deleted.",
+    "deleteBlockedStaff": "{count, plural, one {# staff member still holds} other {# staff still hold}} this position: move them to another position first.",
+    "deleteBlockedResults": "{count, plural, one {# assessment result was} other {# assessment results were}} recorded under this position: keep it so past reports stay correct.",
+    "deleteBlockedInUseMultiple": "{count, plural, one {# position was} other {# positions were}} not deleted because staff still hold them or assessment results were recorded under them: {names}."
   },
   "AdminCompetenciesPage": {
     "entityNameSingular": "competency",
@@ -831,7 +835,9 @@
     "reportsToHelp": "For information only. Who rates this staff member is set under Assessors below.",
     "fieldAssessors": "Assessors (Penilai)",
     "addReportsToAsAssessor": "+ Add {name} (reports to) as assessor",
-    "assessorsHelp": "Who rates this staff member. Usually the reporting officer, but it can be someone else."
+    "assessorsHelp": "Who rates this staff member. Usually the reporting officer, but it can be someone else.",
+    "deleteBlockedHasResults": "{name} cannot be deleted: they already have assessment results ({asRatee} as the staff assessed, {asRater} as an assessor). Deleting them would remove those results from every report, so the record is kept.",
+    "deleteBlockedHasResultsMultiple": "{count, plural, one {# staff member was} other {# staff were}} not deleted because they already have assessment results: {names}. Deleting them would remove those results from every report."
   },
   "AdminAssessmentsPage": {
     "title": "Assessment Management",

@@ -36,6 +36,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { IconSearch, IconFilter } from "@tabler/icons-react"
 import { toast } from "sonner"
+import { deleteEach, shortNameList } from "@/lib/delete-guard"
 import { Position, getColumns } from "@/features/admin/positions/components/columns"
 import { DataTablePagination } from "@/components/data-table-pagination"
 import { PositionFormDialog, type PositionFormData } from "@/features/admin/positions/components/position-form-dialog"
@@ -236,29 +237,36 @@ export default function PositionManagementPage() {
     setIsImportDialogOpen(true)
   }
 
+  // The backend refuses (409 POSITION_IN_USE) to delete a position still held
+  // by staff or one that results were recorded under.
   const handleDeleteConfirm = async () => {
-    try {
-      if (deletingPosition) {
-        // Single delete
-        await positionAPI.delete(deletingPosition.id)
-        toast.success(t('deleteSuccess'))
-      } else {
-        // Bulk delete
-        const selectedRows = table.getFilteredSelectedRowModel().rows
-        const deletePromises = selectedRows.map((row) =>
-          positionAPI.delete(row.original.id)
-        )
-        await Promise.all(deletePromises)
-        toast.success(t('deletedMultiple', { count: selectedRows.length }))
-        setRowSelection({})
-      }
-      setIsDeleteDialogOpen(false)
-      setDeletingPosition(null)
-      fetchPositions()
-    } catch (error: unknown) {
-      toast.error(t('deleteError'))
-      console.error(error)
+    const targets = deletingPosition ? [deletingPosition] : table.getFilteredSelectedRowModel().rows.map((row) => row.original)
+    const { deleted, failed } = await deleteEach(targets, (p) => positionAPI.delete(p.id))
+    const blocked = failed.filter((f) => f.body.error === 'POSITION_IN_USE')
+    const otherFailures = failed.filter((f) => f.body.error !== 'POSITION_IN_USE')
+
+    if (deleted.length > 0) {
+      toast.success(deleted.length === 1 && targets.length === 1 ? t('deleteSuccess') : t('deletedMultiple', { count: deleted.length }))
     }
+    if (blocked.length === 1 && targets.length === 1) {
+      const { staff = 0, results = 0 } = blocked[0].body.details ?? {}
+      const reasons = [
+        staff > 0 ? t('deleteBlockedStaff', { count: staff }) : null,
+        results > 0 ? t('deleteBlockedResults', { count: results }) : null,
+      ].filter(Boolean).join(' ')
+      toast.error(`${t('deleteBlockedInUse', { name: blocked[0].item.name })} ${reasons}`, { duration: 15000 })
+    } else if (blocked.length > 0) {
+      toast.error(t('deleteBlockedInUseMultiple', { count: blocked.length, names: shortNameList(blocked.map((f) => f.item.name)) }), { duration: 15000 })
+    }
+    if (otherFailures.length > 0) {
+      toast.error(t('deleteError'))
+      console.error(otherFailures)
+    }
+
+    setIsDeleteDialogOpen(false)
+    setDeletingPosition(null)
+    if (!deletingPosition) setRowSelection({})
+    if (deleted.length > 0) fetchPositions()
   }
 
   // ==================== RENDER ====================

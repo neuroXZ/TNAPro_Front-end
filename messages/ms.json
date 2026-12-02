@@ -541,7 +541,11 @@
     "importRowError": "Baris {row}: {message}",
     "importSuccessToast": "Berjaya import {count} {entity}",
     "importWarningToast": "Import selesai dengan {success} berjaya dan {failure} gagal",
-    "importErrorToast": "Gagal import {entity}"
+    "importErrorToast": "Gagal import {entity}",
+    "deleteBlockedInUse": "\"{name}\" tidak boleh dipadam.",
+    "deleteBlockedStaff": "{count} kakitangan masih memegang jawatan ini: pindahkan mereka ke jawatan lain dahulu.",
+    "deleteBlockedResults": "{count} keputusan penilaian direkodkan di bawah jawatan ini: kekalkan jawatan ini supaya laporan lepas kekal tepat.",
+    "deleteBlockedInUseMultiple": "{count} jawatan tidak dipadam kerana masih dipegang oleh kakitangan atau ada keputusan penilaian di bawahnya: {names}."
   },
   "AdminCompetenciesPage": {
     "entityNameSingular": "kompetensi",
@@ -831,7 +835,9 @@
     "reportsToHelp": "Untuk maklumat sahaja. Penilai kakitangan ini ditetapkan di ruangan Penilai di bawah.",
     "fieldAssessors": "Penilai",
     "addReportsToAsAssessor": "+ Tambah {name} (melapor kepada) sebagai penilai",
-    "assessorsHelp": "Siapa yang menilai kakitangan ini. Biasanya pegawai melapor, tetapi boleh orang lain."
+    "assessorsHelp": "Siapa yang menilai kakitangan ini. Biasanya pegawai melapor, tetapi boleh orang lain.",
+    "deleteBlockedHasResults": "{name} tidak boleh dipadam: sudah ada keputusan penilaian ({asRatee} sebagai kakitangan dinilai, {asRater} sebagai penilai). Memadamnya akan membuang keputusan tersebut daripada semua laporan, jadi rekod ini dikekalkan.",
+    "deleteBlockedHasResultsMultiple": "{count} kakitangan tidak dipadam kerana sudah ada keputusan penilaian: {names}. Memadam mereka akan membuang keputusan tersebut daripada semua laporan."
   },
   "AdminAssessmentsPage": {
     "title": "Pengurusan Penilaian",

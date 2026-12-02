@@ -54,6 +54,7 @@ import {
 } from "@/components/ui/popover"
 import { IconSearch, IconFilter } from "@tabler/icons-react"
 import { toast } from "sonner"
+import { deleteEach, shortNameList } from "@/lib/delete-guard"
 import { useSaveSuperiors, assessorErrorMessage } from "@/features/admin/assessors/use-save-superiors"
 import { Staff, getColumns, GRED_COLUMN_ID } from "@/features/admin/staff/components/columns"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
@@ -292,29 +293,33 @@ export default function StaffManagementPage() {
     setIsDeleteDialogOpen(true)
   }
 
+  // The backend refuses (409 STAFF_HAS_RESULTS) to delete anyone with
+  // assessment results, as the rated staff or as an assessor: deleting would
+  // drop those results from every report.
   const handleDeleteConfirm = async () => {
-    try {
-      if (deletingStaff) {
-        // Single delete
-        await staffAPI.delete(deletingStaff.id)
-        toast.success(t('deleteSuccess'))
-      } else {
-        // Bulk delete
-        const selectedRows = table.getFilteredSelectedRowModel().rows
-        const deletePromises = selectedRows.map((row) =>
-          staffAPI.delete(row.original.id)
-        )
-        await Promise.all(deletePromises)
-        toast.success(t('deletedMultiple', { count: selectedRows.length }))
-        setRowSelection({})
-      }
-      setIsDeleteDialogOpen(false)
-      setDeletingStaff(null)
-      fetchStaff()
-    } catch (error: unknown) {
-      toast.error(t('deleteError'))
-      console.error(error)
+    const targets = deletingStaff ? [deletingStaff] : table.getFilteredSelectedRowModel().rows.map((row) => row.original)
+    const { deleted, failed } = await deleteEach(targets, (s) => staffAPI.delete(s.id))
+    const blocked = failed.filter((f) => f.body.error === 'STAFF_HAS_RESULTS')
+    const otherFailures = failed.filter((f) => f.body.error !== 'STAFF_HAS_RESULTS')
+
+    if (deleted.length > 0) {
+      toast.success(deleted.length === 1 && targets.length === 1 ? t('deleteSuccess') : t('deletedMultiple', { count: deleted.length }))
     }
+    if (blocked.length === 1 && targets.length === 1) {
+      const { asRatee = 0, asRater = 0 } = blocked[0].body.details ?? {}
+      toast.error(t('deleteBlockedHasResults', { name: blocked[0].item.name, asRatee, asRater }), { duration: 15000 })
+    } else if (blocked.length > 0) {
+      toast.error(t('deleteBlockedHasResultsMultiple', { count: blocked.length, names: shortNameList(blocked.map((f) => f.item.name)) }), { duration: 15000 })
+    }
+    if (otherFailures.length > 0) {
+      toast.error(t('deleteError'))
+      console.error(otherFailures)
+    }
+
+    setIsDeleteDialogOpen(false)
+    setDeletingStaff(null)
+    if (!deletingStaff) setRowSelection({})
+    if (deleted.length > 0) fetchStaff()
   }
 
   const handleDownloadTemplate = async () => {
