@@ -40,6 +40,7 @@ import {
 } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { AppDate } from "@/components/app-date"
 
 type Trend = "improved" | "declined" | "no_change" | "new" | "not_assessed" | "first_assessment" | "not_applicable";
 
@@ -274,7 +275,7 @@ export default function StaffComparisonPage() {
                 </div>
                 <div>
                   <span className="text-sm text-muted-foreground">{t("generatedAt")}: </span>
-                  <span className="font-medium">{new Date(result.generatedAt).toLocaleString()}</span>
+                  <span className="font-medium"><AppDate value={result.generatedAt} pattern="dd MMM yyyy, HH:mm" /></span>
                 </div>
               </div>
 

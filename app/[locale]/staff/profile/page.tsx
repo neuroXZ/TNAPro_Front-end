@@ -94,7 +94,7 @@ export default function MyProfile() {
 
       // If no stored user data, redirect to login
       if (!userData) {
-        toast.error("Please login to view your profile")
+        toast.error(t("loginRequired"))
         window.location.href = "/login"
         return
       }
@@ -177,19 +177,19 @@ export default function MyProfile() {
           // Last fallback: use stored user data as-is
           setProfile(userData)
           updateFormData(userData)
-          toast.warning("Some profile data may be limited. Please refresh the page if issues persist.")
+          toast.warning(t("profileLimited"))
           return
         }
       } else {
         // Use stored user data as-is
         setProfile(userData)
         updateFormData(userData)
-        toast.warning("Profile loaded from local storage. Some data may be outdated.")
+        toast.warning(t("profileFromStorage"))
         return
       }
     } catch (error: unknown) {
       console.error("Unexpected error in fetchProfile:", error)
-      toast.error("Failed to load profile data")
+      toast.error(t("profileLoadError"))
 
       // Final fallback to avoid white screen
       const storedUser = localStorage.getItem('user')
@@ -198,9 +198,9 @@ export default function MyProfile() {
           const userData = JSON.parse(storedUser)
           setProfile(userData)
           updateFormData(userData)
-          toast.warning("Showing cached profile data")
+          toast.warning(t("profileCached"))
         } catch (parseError) {
-          toast.error("Unable to load profile. Please login again.")
+          toast.error(t("profileUnavailable"))
           setTimeout(() => {
             window.location.href = "/login"
           }, 2000)
@@ -224,12 +224,12 @@ export default function MyProfile() {
 
     try {
       await staffAPI.update(profile.id, formData)
-      toast.success("Profile updated successfully")
+      toast.success(t("profileUpdateSuccess"))
       setIsEditing(false)
       // Refresh profile data
       fetchProfile()
     } catch (error) {
-      toast.error("Failed to update profile")
+      toast.error(t("profileUpdateError"))
       console.error(error)
     }
   }
@@ -270,13 +270,13 @@ export default function MyProfile() {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      toast.error('Please select a valid image file')
+      toast.error(t("photoInvalidType"))
       return
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image size should be less than 5MB')
+      toast.error(t("photoTooLarge"))
       return
     }
 
@@ -308,7 +308,7 @@ export default function MyProfile() {
         setTimeout(() => fetchProfile(), 1000)
       }
 
-      toast.success('Photo uploaded and saved successfully!')
+      toast.success(t("photoUploadSuccess"))
     } catch (error: unknown) {
       console.error('Photo upload error:', error)
       const isAxios = axios.isAxiosError(error)
@@ -317,11 +317,11 @@ export default function MyProfile() {
       const message = isAxios ? error.message : error instanceof Error ? error.message : ""
 
       if (status === 400) {
-        toast.error('Invalid image file or file too large (max 5MB)')
+        toast.error(t("photoInvalid"))
       } else if (status === 401) {
-        toast.error('Please login again to upload photo')
+        toast.error(t("photoLoginAgain"))
       } else {
-        toast.error(data?.error || data?.message || message || 'Failed to upload photo. Please try again.')
+        toast.error(data?.error || data?.message || message || t("photoUploadError"))
       }
     } finally {
       setIsUploadingPhoto(false)

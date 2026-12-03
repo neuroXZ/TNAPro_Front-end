@@ -38,10 +38,12 @@ import { ResultTableSkeleton } from "@/features/admin/assessment-results/compone
 import { ResultDataTable } from "@/features/admin/assessment-results/components/result-data-table"
 import { ResultTableActions } from "@/features/admin/assessment-results/components/result-table-actions"
 import { ResultViewDialog } from "@/features/admin/assessment-results/components/result-view-dialog"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 
 export default function AssessmentResultsPage() {
   const t = useTranslations('AdminAssessmentResultsPage')
+  const tc = useTranslations('Common')
+  const locale = useLocale()
   const [results, setResults] = useState<AssessmentResult[]>([])
   const [assessments, setAssessments] = useState<any[]>([])
   const [positions, setPositions] = useState<any[]>([])
@@ -135,9 +137,9 @@ export default function AssessmentResultsPage() {
         onView: handleRowClick,
         onDelete: handleOpenDeleteDialog,
         assessors: assessors,
-      }),
+      }, t, tc),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [assessors]
+    [assessors, locale]
   )
 
   // ==================== TABLE INITIALIZATION ====================

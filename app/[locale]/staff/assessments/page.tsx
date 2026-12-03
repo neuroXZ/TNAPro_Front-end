@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button"
 import { assessmentAPI, assessmentResultAPI, assessorAPI, positionCompetencyAPI } from "@/lib/api"
 import { toast } from "sonner"
 import { IconCalendar, IconClipboardCheck, IconFileText, IconCheck, IconPencil } from "@tabler/icons-react"
-import { format } from "date-fns"
 import { FeatureRoute } from "@/components/route/feature-route"
+import { AppDate } from "@/components/app-date"
 
 interface Assessment {
   id: string
@@ -583,9 +583,9 @@ function AssessmentCard({ assessment }: { assessment: AssessmentWithStatus }) {
               <div className="flex items-center gap-1">
                 <IconCalendar className="size-4" />
                 <span className="text-xs sm:text-sm">
-                  {assessment.startDate && format(new Date(assessment.startDate), "dd MMM yyyy")}
+                  {assessment.startDate && <AppDate value={assessment.startDate} pattern="dd MMM yyyy" />}
                   {" - "}
-                  {assessment.endDate && format(new Date(assessment.endDate), "dd MMM yyyy")}
+                  {assessment.endDate && <AppDate value={assessment.endDate} pattern="dd MMM yyyy" />}
                 </span>
               </div>
               <div className="flex items-center gap-1">

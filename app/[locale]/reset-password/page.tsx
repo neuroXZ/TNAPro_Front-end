@@ -28,32 +28,32 @@ function ResetPasswordForm() {
 
   useEffect(() => {
     if (!token || !userType) {
-      toast.error("Invalid reset link. Please request a new password reset.")
+      toast.error(t("invalidLink"))
       router.push("/login")
     }
-  }, [token, userType, router])
+  }, [token, userType, router, t])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
     if (!token || !userType) {
-      toast.error("Invalid reset link")
+      toast.error(t("invalidLinkShort"))
       return
     }
 
     // Enhanced password validation
     if (!newPassword.trim()) {
-      toast.error("Password is required")
+      toast.error(t("passwordRequired"))
       return
     }
 
     if (newPassword.length < 8) {
-      toast.error("Password must be at least 8 characters long")
+      toast.error(t("passwordTooShort"))
       return
     }
 
     if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match")
+      toast.error(t("passwordMismatch"))
       return
     }
 
@@ -63,20 +63,20 @@ function ResetPasswordForm() {
     const hasNumbers = /\d/.test(newPassword)
     
     if (!hasUpperCase || !hasLowerCase || !hasNumbers) {
-      toast.error("Password must contain at least one uppercase letter, lowercase letter, and number")
+      toast.error(t("passwordWeak"))
       return
     }
 
     setIsLoading(true)
 
     try {
-      const response = await authAPI.resetPassword({
+      await authAPI.resetPassword({
         token,
         userType,
         newPassword
       })
       
-      toast.success(response.message || "Password reset successful! You can now login with your new password.")
+      toast.success(t("resetSuccess"))
       
       // Redirect to login after a brief delay
       setTimeout(() => {
@@ -92,15 +92,15 @@ function ResetPasswordForm() {
       const message = isAxios ? error.message : error instanceof Error ? error.message : ""
 
       if (status === 400) {
-        toast.error(data?.error || data?.message || "Invalid request. The reset link may be invalid or expired.")
+        toast.error(data?.error || data?.message || t("invalidRequest"))
       } else if (status === 404) {
-        toast.error("Reset password service not available. Please try again later.")
+        toast.error(t("serviceUnavailable"))
       } else if (message.includes('timeout')) {
-        toast.error("Request timeout. The server is taking too long. Please try again.")
+        toast.error(t("timeout"))
       } else if (message.includes('network') || message.includes('connect')) {
-        toast.error("Network error. Please check your connection and try again.")
+        toast.error(t("networkError"))
       } else {
-        toast.error(message || "Failed to reset password. Please try again or request a new reset link.")
+        toast.error(t("resetFailed"))
       }
     } finally {
       setIsLoading(false)
@@ -131,7 +131,7 @@ function ResetPasswordForm() {
             </div>
             <CardTitle className="text-2xl">{t('title')}</CardTitle>
             <p className="text-muted-foreground text-sm">
-              {t('subtitle', { userType })}
+              {t('subtitle', { userType: t.has(`userType_${userType}`) ? t(`userType_${userType}`) : userType })}
             </p>
           </CardHeader>
           <CardContent>

@@ -29,10 +29,12 @@ import { AssessmentDataTable } from "@/features/admin/assessments/components/ass
 import { AssessmentTableActions } from "@/features/admin/assessments/components/assessment-table-actions"
 import { AssessmentFormDialog } from "@/features/admin/assessments/components/assessment-form-dialog"
 import { AssessmentDeleteDialog } from "@/features/admin/assessments/components/assessment-delete-dialog"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 
 export default function AssessmentsPage() {
   const t = useTranslations('AdminAssessmentsPage')
+  const tc = useTranslations('Common')
+  const locale = useLocale()
   const [assessments, setAssessments] = useState<Assessment[]>([])
   const [assessmentResults, setAssessmentResults] = useState<any[]>([])
   const [staff, setStaff] = useState<any[]>([])
@@ -120,7 +122,8 @@ export default function AssessmentsPage() {
     setIsDeleteDialogOpen(true)
   }
 
-  const columns = useMemo(() => getColumns({ onEdit: handleEdit, onDelete: handleDelete }), [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const columns = useMemo(() => getColumns({ onEdit: handleEdit, onDelete: handleDelete }, t, tc), [locale])
 
   const table = useReactTable({
     data: assessments,

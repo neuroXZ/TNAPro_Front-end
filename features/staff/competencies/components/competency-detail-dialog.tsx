@@ -13,6 +13,7 @@ import { IconTarget, IconBuilding } from "@tabler/icons-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CompetencyDictionaryView } from "@/features/competency-dictionary/competency-dictionary-view"
 import { useCompetencyDictionary } from "@/features/competency-dictionary/use-competency-dictionary"
+import { useTranslations } from "next-intl"
 
 interface PositionCompetency {
   id: string
@@ -50,6 +51,7 @@ export function CompetencyDetailDialog({
   onOpenChange,
   competency
 }: CompetencyDetailDialogProps) {
+  const t = useTranslations("StaffCompetenciesPage")
   if (!competency) return null
 
   return (
@@ -61,7 +63,7 @@ export function CompetencyDetailDialog({
             {competency.competency.name}
           </DialogTitle>
           <DialogDescription>
-            Competency details and requirements
+            {t("detailDescription")}
           </DialogDescription>
         </DialogHeader>
         
@@ -90,7 +92,7 @@ export function CompetencyDetailDialog({
             
             {competency.competency.description && (
               <div>
-                <h4 className="text-sm font-medium text-muted-foreground mb-2">Description</h4>
+                <h4 className="text-sm font-medium text-muted-foreground mb-2">{t("detailDescriptionLabel")}</h4>
                 <p className="text-sm leading-relaxed">
                   {competency.competency.description}
                 </p>
@@ -103,19 +105,19 @@ export function CompetencyDetailDialog({
           {/* Required Level */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <h4 className="text-sm font-medium text-muted-foreground">Required Competency Level (RCL)</h4>
+              <h4 className="text-sm font-medium text-muted-foreground">{t("detailRclLabel")}</h4>
               <div className="flex items-center gap-2">
                 <div className="text-2xl font-bold text-primary">
-                  {competency.level !== undefined && competency.level !== null ? competency.level : "N/A"}
+                  {competency.level !== undefined && competency.level !== null ? competency.level : t("notApplicable")}
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  out of 5
+                  {t("detailOutOf", { max: 5 })}
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-sm font-medium text-muted-foreground">Position Requirement</h4>
+              <h4 className="text-sm font-medium text-muted-foreground">{t("detailPositionRequirement")}</h4>
               <div className="flex items-center gap-2">
                 <IconBuilding className="size-4 text-muted-foreground" />
                 <span className="text-sm">{competency.position?.name ?? "-"}</span>
@@ -131,28 +133,14 @@ export function CompetencyDetailDialog({
             <DictionaryLevels competencyId={competency.competency.id} requiredLevel={competency.level} />
           ) : (
             <div className="space-y-3">
-              <h4 className="text-sm font-medium text-muted-foreground">Competency Level Guide</h4>
+              <h4 className="text-sm font-medium text-muted-foreground">{t("detailLevelGuide")}</h4>
               <div className="grid gap-2">
-                <div className="flex items-center justify-between text-xs p-2 rounded bg-muted/30">
-                  <span>Level 1</span>
-                  <span className="text-muted-foreground">Basic / Awareness</span>
-                </div>
-                <div className="flex items-center justify-between text-xs p-2 rounded bg-muted/30">
-                  <span>Level 2</span>
-                  <span className="text-muted-foreground">Limited / Working Knowledge</span>
-                </div>
-                <div className="flex items-center justify-between text-xs p-2 rounded bg-muted/30">
-                  <span>Level 3</span>
-                  <span className="text-muted-foreground">Proficient / Skilled</span>
-                </div>
-                <div className="flex items-center justify-between text-xs p-2 rounded bg-muted/30">
-                  <span>Level 4</span>
-                  <span className="text-muted-foreground">Advanced / Expert</span>
-                </div>
-                <div className="flex items-center justify-between text-xs p-2 rounded bg-muted/30">
-                  <span>Level 5</span>
-                  <span className="text-muted-foreground">Mastery / Authority</span>
-                </div>
+                {[1, 2, 3, 4, 5].map((level) => (
+                  <div key={level} className="flex items-center justify-between text-xs p-2 rounded bg-muted/30">
+                    <span>{t("detailLevel", { level })}</span>
+                    <span className="text-muted-foreground">{t(`detailLevel${level}`)}</span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

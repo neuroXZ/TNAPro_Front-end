@@ -30,7 +30,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { IconChevronLeft, IconChevronRight, IconEye, IconHistory } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { format } from "date-fns"
+import { useTranslations } from "next-intl"
+import { useFormatDate } from "@/lib/date-format"
 
 const PAGE_SIZE = 25
 
@@ -41,6 +42,11 @@ const ACTION_BADGE_VARIANT: Record<AuditLogEntry["action"], "default" | "seconda
 }
 
 export default function AuditLogPage() {
+  const t = useTranslations("AdminAuditLogPage")
+  const fmtDate = useFormatDate()
+  const formatWhen = (value: string) => fmtDate(value, "dd MMM yyyy, HH:mm:ss")
+  const actionLabel = (action: string) =>
+    t.has(`action_${action}`) ? t(`action_${action}`) : action
   const [entries, setEntries] = useState<AuditLogEntry[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -66,7 +72,7 @@ export default function AuditLogPage() {
       setEntries(result.data)
       setTotal(result.total)
     } catch (error) {
-      toast.error("Failed to load audit log")
+      toast.error(t("loadError"))
       console.error(error)
     } finally {
       setIsLoading(false)
@@ -85,25 +91,25 @@ export default function AuditLogPage() {
       <div>
         <h1 className="text-3xl font-bold text-primary flex items-center gap-2">
           <IconHistory className="size-7" />
-          Audit Log
+          {t("title")}
         </h1>
         <p className="text-muted-foreground">
-          Every create, update, and delete across the system, with who did it and what changed.
+          {t("description")}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Filter</CardTitle>
+          <CardTitle>{t("filterTitle")}</CardTitle>
           <CardDescription>
-            Filter by entity type (e.g. Competency, PositionCompetency, Staff) or a specific record ID.
+            {t("filterDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <label className="text-sm text-muted-foreground">Entity type</label>
+            <label className="text-sm text-muted-foreground">{t("entityTypeLabel")}</label>
             <Input
-              placeholder="e.g. Competency"
+              placeholder={t("entityTypePlaceholder")}
               value={entityType}
               onChange={(e) => setEntityType(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleFilter()}
@@ -111,16 +117,16 @@ export default function AuditLogPage() {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-sm text-muted-foreground">Entity ID</label>
+            <label className="text-sm text-muted-foreground">{t("entityIdLabel")}</label>
             <Input
-              placeholder="record id"
+              placeholder={t("entityIdPlaceholder")}
               value={entityId}
               onChange={(e) => setEntityId(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleFilter()}
               className="w-56"
             />
           </div>
-          <Button onClick={handleFilter}>Apply</Button>
+          <Button onClick={handleFilter}>{t("apply")}</Button>
         </CardContent>
       </Card>
 
@@ -129,36 +135,36 @@ export default function AuditLogPage() {
           {isLoading ? (
             <Skeleton className="h-64 w-full" />
           ) : entries.length === 0 ? (
-            <div className="text-center text-muted-foreground py-8">No audit log entries found.</div>
+            <div className="text-center text-muted-foreground py-8">{t("empty")}</div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>When</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Entity Type</TableHead>
-                    <TableHead>Entity ID</TableHead>
-                    <TableHead>Actor</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead className="text-right">Details</TableHead>
+                    <TableHead>{t("colWhen")}</TableHead>
+                    <TableHead>{t("colAction")}</TableHead>
+                    <TableHead>{t("colEntityType")}</TableHead>
+                    <TableHead>{t("colEntityId")}</TableHead>
+                    <TableHead>{t("colActor")}</TableHead>
+                    <TableHead>{t("colRole")}</TableHead>
+                    <TableHead className="text-right">{t("colDetails")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {entries.map((entry) => (
                     <TableRow key={entry.id}>
                       <TableCell className="whitespace-nowrap">
-                        {format(new Date(entry.createdAt), "dd MMM yyyy, HH:mm:ss")}
+                        {formatWhen(entry.createdAt)}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={ACTION_BADGE_VARIANT[entry.action]}>{entry.action}</Badge>
+                        <Badge variant={ACTION_BADGE_VARIANT[entry.action]}>{actionLabel(entry.action)}</Badge>
                       </TableCell>
                       <TableCell>{entry.entityType}</TableCell>
                       <TableCell className="font-mono text-xs">{entry.entityId ?? "—"}</TableCell>
                       <TableCell className="font-mono text-xs">{entry.actorId ?? "—"}</TableCell>
                       <TableCell>{entry.actorRole ?? "—"}</TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" onClick={() => setViewingEntry(entry)}>
+                        <Button variant="ghost" size="sm" onClick={() => setViewingEntry(entry)} title={t("viewDetails")} aria-label={t("viewDetails")}>
                           <IconEye className="size-4" />
                         </Button>
                       </TableCell>
@@ -169,7 +175,7 @@ export default function AuditLogPage() {
 
               <div className="flex items-center justify-between pt-4">
                 <p className="text-sm text-muted-foreground">
-                  Page {page} of {totalPages} · {total} entries
+                  {t("pageInfo", { page, totalPages, total })}
                 </p>
                 <div className="flex gap-2">
                   <Button
@@ -179,7 +185,7 @@ export default function AuditLogPage() {
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                   >
                     <IconChevronLeft className="size-4 mr-1" />
-                    Previous
+                    {t("previous")}
                   </Button>
                   <Button
                     variant="outline"
@@ -187,7 +193,7 @@ export default function AuditLogPage() {
                     disabled={page >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   >
-                    Next
+                    {t("next")}
                     <IconChevronRight className="size-4 ml-1" />
                   </Button>
                 </div>
@@ -201,17 +207,21 @@ export default function AuditLogPage() {
         <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {viewingEntry?.action} — {viewingEntry?.entityType}
+              {viewingEntry ? actionLabel(viewingEntry.action) : ""} — {viewingEntry?.entityType}
             </DialogTitle>
             <DialogDescription>
-              {viewingEntry && format(new Date(viewingEntry.createdAt), "dd MMM yyyy, HH:mm:ss")}
-              {" · "}actor {viewingEntry?.actorId ?? "unknown"} ({viewingEntry?.actorRole ?? "unknown role"})
+              {viewingEntry && formatWhen(viewingEntry.createdAt)}
+              {" · "}
+              {t("actorLine", {
+                actor: viewingEntry?.actorId ?? t("unknownActor"),
+                role: viewingEntry?.actorRole ?? t("unknownRole"),
+              })}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">
             {viewingEntry?.before != null && (
               <div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">Before</p>
+                <p className="text-sm font-medium text-muted-foreground mb-1">{t("before")}</p>
                 <pre className="text-xs bg-muted rounded-md p-3 overflow-x-auto whitespace-pre-wrap break-words">
                   {JSON.stringify(viewingEntry.before, null, 2)}
                 </pre>
@@ -219,7 +229,7 @@ export default function AuditLogPage() {
             )}
             {viewingEntry?.after != null && (
               <div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">After</p>
+                <p className="text-sm font-medium text-muted-foreground mb-1">{t("after")}</p>
                 <pre className="text-xs bg-muted rounded-md p-3 overflow-x-auto whitespace-pre-wrap break-words">
                   {JSON.stringify(viewingEntry.after, null, 2)}
                 </pre>

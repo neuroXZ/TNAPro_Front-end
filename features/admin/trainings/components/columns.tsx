@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { IconEdit, IconTrash, IconArrowUp, IconArrowDown, IconArrowsSort } from "@tabler/icons-react"
-import { format, isBefore, isAfter } from "date-fns"
+import { isBefore, isAfter } from "date-fns"
 import { useTranslations } from "next-intl"
+import { AppDate } from "@/components/app-date"
 
 export interface Training {
   id: string
@@ -95,7 +96,7 @@ export const getColumns = (
     cell: ({ row }) => {
       const startDate = row.original.startDate
       return startDate ? (
-        <span>{format(new Date(startDate), "dd MMM yyyy")}</span>
+        <span><AppDate value={startDate} pattern="dd MMM yyyy" /></span>
       ) : (
         <span className="text-muted-foreground">-</span>
       )
@@ -107,7 +108,7 @@ export const getColumns = (
     cell: ({ row }) => {
       const endDate = row.original.endDate
       return endDate ? (
-        <span>{format(new Date(endDate), "dd MMM yyyy")}</span>
+        <span><AppDate value={endDate} pattern="dd MMM yyyy" /></span>
       ) : (
         <span className="text-muted-foreground">-</span>
       )

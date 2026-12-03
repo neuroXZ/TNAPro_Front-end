@@ -44,6 +44,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
+import { useFormatDate } from "@/lib/date-format"
 
 interface Assessment {
   id: string;
@@ -93,6 +94,7 @@ const STATUS_ORDER: SubmissionState[] = ["SUBMITTED", "DRAFT", "NOT_STARTED"];
 
 export default function SubmissionTrackingPage() {
   const t = useTranslations("AdminAnalyticsSubmissionTrackingPage");
+  const fmtDate = useFormatDate()
 
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [assessmentId, setAssessmentId] = useState("");
@@ -195,7 +197,7 @@ export default function SubmissionTrackingPage() {
     tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "—");
+  const formatDate = (iso: string | null) => (iso ? fmtDate(iso) : "—");
 
   return (
     <div className="flex flex-col gap-6">

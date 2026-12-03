@@ -38,8 +38,8 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { IconSearch, IconCalendar, IconUser, IconTarget, IconChevronRight, IconChevronDown } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { format } from "date-fns"
 import { useTranslations } from "next-intl"
+import { useFormatDate } from "@/lib/date-format"
 
 
 
@@ -71,6 +71,7 @@ export default function StaffTrainingTestingPage() {
   const { user } = useAuth()
   const isMobile = useIsMobile()
   const t = useTranslations('StaffTrainingPage')
+  const fmtDate = useFormatDate()
   const [recommendedTrainings, setRecommendedTrainings] = useState<RecommendedTrainingRecord[]>([])
   const [isLoadingRecommended, setIsLoadingRecommended] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
@@ -158,7 +159,7 @@ export default function StaffTrainingTestingPage() {
   const formatDate = (dateString?: string) => {
     if (!dateString) return t('noDateSet')
     try {
-      return format(new Date(dateString), "MMM dd, yyyy")
+      return fmtDate(dateString)
     } catch {
       return t('invalidDate')
     }

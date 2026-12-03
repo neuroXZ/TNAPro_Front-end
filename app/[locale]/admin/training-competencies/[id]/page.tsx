@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { CompetencyViewDialog } from "@/features/admin/training-competencies/[id]/components/competency-view-dialog"
 import { CompetencyDeleteDialog } from "@/features/admin/training-competencies/[id]/components/competency-delete-dialog"
 import { useTranslations } from "next-intl"
+import { AppDate } from "@/components/app-date"
 
 interface Training {
   id: string
@@ -308,8 +309,8 @@ export default function TrainingCompetencyDetailPage() {
         <div>
           <h1 className="text-3xl font-bold text-primary">{training?.name}</h1>
           <p className="text-muted-foreground">
-            {training?.startDate && `${new Date(training.startDate).toLocaleDateString()} - `}
-            {training?.endDate && new Date(training.endDate).toLocaleDateString()}
+            {training?.startDate && <><AppDate value={training.startDate} /> - </>}
+            {training?.endDate && <AppDate value={training.endDate} />}
             {training?.startDate && training?.endDate && " • "}
             {t('assignedCompetencies', { count: trainingCompetencies.length })}
           </p>

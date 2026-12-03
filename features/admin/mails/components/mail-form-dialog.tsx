@@ -23,6 +23,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { IconInfoCircle } from "@tabler/icons-react"
 import { mailAPI } from "@/lib/api"
 import { Mail } from "./columns"
+import { useTranslations } from "next-intl"
+import { mailTypeLabel } from "./columns"
 
 interface MailFormData {
   name: string
@@ -55,6 +57,8 @@ export function MailFormDialog({
   editingMail,
   onSubmit,
 }: MailFormDialogProps) {
+  const t = useTranslations("AdminMailsPage")
+  const tc = useTranslations("Common")
   const [isSaving, setIsSaving] = useState(false)
   const [variables, setVariables] = useState<Array<{ key: string; description: string }>>([])
   const [templateNote, setTemplateNote] = useState("")
@@ -124,6 +128,16 @@ export function MailFormDialog({
     }
   }, [formData.mailType, open])
 
+  // The backend sends the per-type note and placeholder descriptions in one
+  // fixed language; show the translated copy for the active UI language when
+  // one exists (AdminMailsPage.templateNote_<TYPE> / var_<TYPE>__<key>).
+  const templateNoteKey = `templateNote_${formData.mailType}`
+  const templateNoteText = t.has(templateNoteKey) ? t(templateNoteKey) : templateNote
+  const variableDescription = (key: string, fallback: string) => {
+    const messageKey = `var_${formData.mailType}__${key.replace(/[{}\s]/g, "").replace(/\./g, "_")}`
+    return t.has(messageKey) ? t(messageKey) : fallback
+  }
+
   const handleInsertVariable = (key: string) => {
     if (activeField === 'subject' && subjectInputRef.current) {
       const input = subjectInputRef.current
@@ -158,19 +172,19 @@ export function MailFormDialog({
     
     // Validate required fields
     if (!formData.name.trim()) {
-      alert('Template name is required')
+      alert(t("errNameRequired"))
       return
     }
     
     if (!formData.subject.trim()) {
-      alert('Subject is required')
+      alert(t("errSubjectRequired"))
       return
     }
     
     // Check if body has actual content (not just HTML tags)
     const bodyText = stripHtml(formData.body).trim()
     if (!bodyText) {
-      alert('Body content is required')
+      alert(t("errBodyRequired"))
       return
     }
 
@@ -191,9 +205,11 @@ export function MailFormDialog({
     const unsupported = Array.from(usedPlaceholders).filter((p) => !supportedKeys.has(p))
     if (unsupported.length > 0) {
       alert(
-        `This template uses placeholder(s) not supported by mail type "${formData.mailType}": ${unsupported.join(', ')}.\n\n` +
-        `They will NOT be replaced when sent - recipients will see the literal "{{...}}" text.\n\n` +
-        `Supported placeholders for this mail type: ${variables.map((v) => v.key).join(', ') || '(none)'}.`
+        t("errUnsupportedPlaceholders", {
+          mailType: mailTypeLabel(formData.mailType, t),
+          placeholders: unsupported.join(", "),
+          supported: variables.map((v) => v.key).join(", ") || t("noneSupported"),
+        })
       )
       return
     }
@@ -211,11 +227,7 @@ export function MailFormDialog({
       return !hrefPattern.test(formData.body)
     })
     if (notClickable.length > 0) {
-      const proceed = confirm(
-        `The placeholder(s) ${notClickable.join(', ')} look like a link but aren't wrapped in a clickable link in the body - recipients may just see plain, unclickable text.\n\n` +
-        `Select the placeholder in the body and use the editor's link button to fix this, or re-insert it from the placeholder list above (it's added as a link automatically).\n\n` +
-        `Save anyway?`
-      )
+      const proceed = confirm(t("confirmNotClickable", { placeholders: notClickable.join(", ") }))
       if (!proceed) return
     }
 
@@ -237,7 +249,7 @@ export function MailFormDialog({
       onOpenChange(false)
     } catch (error) {
       console.error('Form submission error:', error)
-      alert('Failed to save mail template. Please check console for details.')
+      alert(t("saveFailedAlert"))
     } finally {
       setIsSaving(false)
     }
@@ -249,29 +261,27 @@ export function MailFormDialog({
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {editingMail ? "Edit Mail Template" : "Add New Mail Template"}
+              {editingMail ? t("formEditTitle") : t("formAddTitle")}
             </DialogTitle>
             <DialogDescription>
-              {editingMail
-                ? "Update mail template information"
-                : "Add a new mail template to the system"}
+              {editingMail ? t("formEditDesc") : t("formAddDesc")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Template Name *</Label>
+              <Label htmlFor="name">{t("fieldName")}</Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
-                placeholder="Enter template name"
+                placeholder={t("namePlaceholder")}
                 required
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="subject">Subject *</Label>
+              <Label htmlFor="subject">{t("fieldSubject")}</Label>
               <Input
                 id="subject"
                 ref={subjectInputRef}
@@ -280,7 +290,7 @@ export function MailFormDialog({
                   setFormData({ ...formData, subject: e.target.value })
                 }
                 onFocus={() => setActiveField('subject')}
-                placeholder="Enter email subject"
+                placeholder={t("subjectPlaceholder")}
                 required
               />
             </div>
@@ -288,13 +298,13 @@ export function MailFormDialog({
             {templateNote && (
               <Alert>
                 <IconInfoCircle className="size-4" />
-                <AlertDescription>{templateNote}</AlertDescription>
+                <AlertDescription>{templateNoteText}</AlertDescription>
               </Alert>
             )}
 
             {variables.length > 0 && (
               <div className="grid gap-2">
-                <Label>Available Placeholders</Label>
+                <Label>{t("placeholdersTitle")}</Label>
                 <div className="rounded-md border divide-y">
                   {variables.map((variable) => (
                     <div
@@ -311,19 +321,19 @@ export function MailFormDialog({
                         {variable.key}
                       </Button>
                       <p className="text-xs text-muted-foreground pt-1">
-                        {variable.description}
+                        {variableDescription(variable.key, variable.description)}
                       </p>
                     </div>
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Click a placeholder to insert it into the {activeField === 'subject' ? 'Subject' : 'Body'} field at the cursor.
+                  {activeField === "subject" ? t("placeholdersHintSubject") : t("placeholdersHintBody")}
                 </p>
               </div>
             )}
 
             <div className="grid gap-2">
-              <Label htmlFor="body">Body *</Label>
+              <Label htmlFor="body">{t("fieldBody")}</Label>
               <WysiwygEditor
                 ref={bodyEditorRef}
                 value={formData.body || ""}
@@ -331,14 +341,14 @@ export function MailFormDialog({
                   setFormData({ ...formData, body: value || "" })
                 }
                 onFocus={() => setActiveField('body')}
-                placeholder="Enter email body content..."
+                placeholder={t("bodyPlaceholder")}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
 
 
               <div className="grid gap-2">
-                <Label htmlFor="sendTrigger">Send Trigger</Label>
+                <Label htmlFor="sendTrigger">{t("fieldSendTrigger")}</Label>
                 <Select
                   value={formData.sendTrigger}
                   onValueChange={(value) =>
@@ -346,17 +356,17 @@ export function MailFormDialog({
                   }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select send trigger" />
+                    <SelectValue placeholder={t("selectSendTrigger")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="MANUAL">Manual</SelectItem>
-                    <SelectItem value="RELATIVE_TO_ASSESSMENT_END">Relative to Assessment End</SelectItem>
-                    <SelectItem value="RELATIVE_TO_ASSESSMENT_START">Relative to Assessment Start</SelectItem>
+                    <SelectItem value="MANUAL">{t("trigger_MANUAL")}</SelectItem>
+                    <SelectItem value="RELATIVE_TO_ASSESSMENT_END">{t("trigger_RELATIVE_TO_ASSESSMENT_END")}</SelectItem>
+                    <SelectItem value="RELATIVE_TO_ASSESSMENT_START">{t("trigger_RELATIVE_TO_ASSESSMENT_START")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="mailType">Mail Type</Label>
+                <Label htmlFor="mailType">{t("fieldMailType")}</Label>
                 <Select
                   value={formData.mailType}
                   onValueChange={(value) =>
@@ -364,21 +374,21 @@ export function MailFormDialog({
                   }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select mail type" />
+                    <SelectValue placeholder={t("selectMailType")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ASSESSMENT_REMINDER">Assessment Reminder</SelectItem>
-                    <SelectItem value="PASSWORD_RESET">Password Reset</SelectItem>
-                    <SelectItem value="WELCOME_STAFF">Welcome Staff</SelectItem>
-                    <SelectItem value="GENERAL_ANNOUNCEMENT">General Announcement</SelectItem>
-                    <SelectItem value="SELF_ASSESSMENT_SUBMITTED">Self-Assessment Submitted (to Superior)</SelectItem>
+                    <SelectItem value="ASSESSMENT_REMINDER">{t("mailType_ASSESSMENT_REMINDER")}</SelectItem>
+                    <SelectItem value="PASSWORD_RESET">{t("mailType_PASSWORD_RESET")}</SelectItem>
+                    <SelectItem value="WELCOME_STAFF">{t("mailType_WELCOME_STAFF")}</SelectItem>
+                    <SelectItem value="GENERAL_ANNOUNCEMENT">{t("mailType_GENERAL_ANNOUNCEMENT")}</SelectItem>
+                    <SelectItem value="SELF_ASSESSMENT_SUBMITTED">{t("mailType_SELF_ASSESSMENT_SUBMITTED")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2 w-full">
-                <Label htmlFor="daysOffset">Days Offset</Label>
+                <Label htmlFor="daysOffset">{t("fieldDaysOffset")}</Label>
                 <Input
                   id="daysOffset"
                   type="number"
@@ -387,7 +397,7 @@ export function MailFormDialog({
                   onChange={(e) =>
                     setFormData({ ...formData, daysOffset: e.target.value ? Number(e.target.value) : undefined })
                   }
-                  placeholder="Enter days offset (optional)"
+                  placeholder={t("daysOffsetPlaceholder")}
                 />
               </div>
               <div className="flex items-center space-x-2 pt-5">
@@ -398,7 +408,7 @@ export function MailFormDialog({
                     setFormData({ ...formData, isActive: checked })
                   }
                 />
-                <Label htmlFor="isActive">Active</Label>
+                <Label htmlFor="isActive">{t("fieldActive")}</Label>
               </div>
             </div>
           </div>
@@ -410,10 +420,10 @@ export function MailFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSaving}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Saving..." : editingMail ? "Update" : "Create"}
+              {isSaving ? tc("saving") : editingMail ? tc("update") : tc("create")}
             </Button>
           </DialogFooter>
         </form>

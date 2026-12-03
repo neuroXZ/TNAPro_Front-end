@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { AssessmentResult } from "./columns"
+import { useTranslations } from "next-intl"
 
 interface ResultDataTableProps {
   table: TableType<AssessmentResult>
@@ -23,6 +24,7 @@ export function ResultDataTable({
   columnsLength,
   onRowClick,
 }: ResultDataTableProps) {
+  const t = useTranslations("AdminAssessmentResultsPage")
   return (
     <div className="rounded-md border">
       <Table>
@@ -71,7 +73,7 @@ export function ResultDataTable({
                 colSpan={columnsLength}
                 className="h-24 text-center"
               >
-                No results.
+                {t("empty")}
               </TableCell>
             </TableRow>
           )}

@@ -9,9 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { assessmentAPI, assessorAPI, staffAPI, assessmentResultAPI, positionCompetencyAPI, superiorSubmitNoticeAPI } from "@/lib/api"
 import { toast } from "sonner"
 import { IconUsers, IconClipboardCheck, IconAlertCircle, IconCheck, IconFileText } from "@tabler/icons-react"
-import { format } from "date-fns"
 import { useTranslations } from "next-intl"
 import { useSettings } from "@/hooks/use-settings"
+import { AppDate } from "@/components/app-date"
 
 interface Assessment {
   id: string
@@ -318,7 +318,7 @@ export default function SuperiorAssessmentsPage() {
                           <div className="flex-1">
                             <div className="font-medium">{assessment.name}
                             <span className="text-xs text-muted-foreground ">
-                              -- {format(new Date(assessment.startDate), "dd MMM")} - {format(new Date(assessment.endDate), "dd MMM yyyy")}
+                              -- <AppDate value={assessment.startDate} pattern="dd MMM" /> - <AppDate value={assessment.endDate} pattern="dd MMM yyyy" />
                             </span>
                             </div>
                           </div>
@@ -354,7 +354,7 @@ export default function SuperiorAssessmentsPage() {
                   )}
                   <div className="flex items-center gap-4 text-sm text-muted-foreground mt-2">
                     <span>
-                      {format(new Date(selectedAssessment.startDate), "dd MMM yyyy")} - {format(new Date(selectedAssessment.endDate), "dd MMM yyyy")}
+                      <AppDate value={selectedAssessment.startDate} pattern="dd MMM yyyy" /> - <AppDate value={selectedAssessment.endDate} pattern="dd MMM yyyy" />
                     </span>
                     <Badge variant="outline">
                       {t('weightageSuperiorBadge', { value: (selectedAssessment.weightageSuperior * 100).toFixed(0) })}

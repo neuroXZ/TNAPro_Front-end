@@ -64,6 +64,7 @@ import { hexToOklch, oklchToHex } from "@/lib/color-utils"
 import { applyThemeColors } from "@/lib/theme-loader"
 import { useTranslations } from "next-intl"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
+import { useFormatDate } from "@/lib/date-format"
 
 interface Setting {
   id: string
@@ -97,6 +98,7 @@ interface DashboardSummary {
 
 export default function SettingsPage() {
   const t = useTranslations('AdminSettingsPage');
+  const fmtDate = useFormatDate()
   const { flags: featureFlags } = useFeatureFlags()
   const [settings, setSettings] = useState<Setting | null>(null)
   const [gapRatioFloorNegative, setGapRatioFloorNegative] = useState(false)
@@ -474,8 +476,8 @@ export default function SettingsPage() {
   }
 
   const formatDate = (dateString: string | null) => {
-    if (!dateString) return "Not Set"
-    return new Date(dateString).toLocaleDateString()
+    if (!dateString) return t('notSet')
+    return fmtDate(dateString)
   }
 
   if (isLoading) {

@@ -366,8 +366,8 @@ export default function AdminAssessorOrganizationChartPage() {
                 size="icon"
                 onClick={zoomOut}
                 disabled={zoom <= 0.5}
-                aria-label="Zoom out"
-                title="Zoom out"
+                aria-label={t("zoomOut")}
+                title={t("zoomOut")}
               >
                 <IconZoomOut className="size-4" />
               </Button>
@@ -380,8 +380,8 @@ export default function AdminAssessorOrganizationChartPage() {
                 size="icon"
                 onClick={zoomIn}
                 disabled={zoom >= 2}
-                aria-label="Zoom in"
-                title="Zoom in"
+                aria-label={t("zoomIn")}
+                title={t("zoomIn")}
               >
                 <IconZoomIn className="size-4" />
               </Button>
@@ -391,8 +391,8 @@ export default function AdminAssessorOrganizationChartPage() {
                 size="icon"
                 onClick={zoomReset}
                 disabled={zoom === 1}
-                aria-label="Reset zoom"
-                title="Reset zoom"
+                aria-label={t("resetZoom")}
+                title={t("resetZoom")}
               >
                 <IconRefresh className="size-4" />
               </Button>

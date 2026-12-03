@@ -6,6 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { IconPlus, IconTrash, IconEdit } from "@tabler/icons-react"
+import { useTranslations } from "next-intl"
 
 interface ResultTableActionsProps {
   selectedCount: number
@@ -20,6 +21,7 @@ export function ResultTableActions({
   onBulkDelete,
   onBulkStatusChange,
 }: ResultTableActionsProps) {
+  const t = useTranslations("AdminAssessmentResultsPage")
   return (
     <div className="flex flex-wrap items-center gap-2">
       {selectedCount > 0 && (
@@ -28,27 +30,27 @@ export function ResultTableActions({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">
                 <IconEdit className="mr-2 size-4" />
-                Change Status ({selectedCount})
+                {t("changeStatusButton", { count: selectedCount })}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => onBulkStatusChange("DRAFT")}>
-                Set to Draft
+                {t("setDraft")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onBulkStatusChange("SUBMITTED")}>
-                Set to Submitted
+                {t("setSubmitted")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button variant="destructive" size="sm" onClick={onBulkDelete}>
             <IconTrash className="mr-2 size-4" />
-            Delete ({selectedCount})
+            {t("deleteCountButton", { count: selectedCount })}
           </Button>
         </>
       )}
       <Button onClick={onAdd}>
         <IconPlus className="mr-2 size-4" />
-        Add Result
+        {t("addButton")}
       </Button>
     </div>
   )

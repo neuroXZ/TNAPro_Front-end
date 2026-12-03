@@ -63,6 +63,7 @@ import {
 import { format } from "date-fns";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { AppDate } from "@/components/app-date"
 
 interface Staff {
   id: string;
@@ -561,7 +562,7 @@ export default function AdminIdpPage() {
                     >
                       <span className="truncate block">
                         {assessment.name} (
-                        {format(new Date(assessment.startDate), "dd MMM yyyy")})
+                        <AppDate value={assessment.startDate} pattern="dd MMM yyyy" />)
                       </span>
                     </SelectItem>
                   ))}
@@ -604,7 +605,7 @@ export default function AdminIdpPage() {
                 </div>
                 <Badge variant="outline">
                   {t('generatedLabel')}{" "}
-                  {format(new Date(idpResult.generatedAt), "dd MMM yyyy HH:mm")}
+                  <AppDate value={idpResult.generatedAt} pattern="dd MMM yyyy HH:mm" />
                 </Badge>
               </div>
             </CardHeader>

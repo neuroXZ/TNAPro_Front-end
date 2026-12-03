@@ -3,6 +3,7 @@
 import { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
 import { IconArrowUp, IconArrowDown, IconArrowsSort, IconEye, IconEdit, IconTrash } from "@tabler/icons-react"
+import { useTranslations } from "next-intl"
 
 export interface AssessmentResult {
   id: string
@@ -46,7 +47,29 @@ interface ColumnsContext {
   assessors: any[]
 }
 
-export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>[] => [
+
+type Translator = ReturnType<typeof useTranslations>
+
+/** Localised label for an assessor type (SELF / SUPERIOR / PEER, any case). */
+export function assessorTypeLabel(type: string | undefined | null, t: Translator): string {
+  switch ((type || "").toUpperCase()) {
+    case "SELF": return t("typeSelf")
+    case "SUPERIOR": return t("typeSuperior")
+    case "PEER": return t("typePeer")
+    default: return type || "-"
+  }
+}
+
+/** Localised label for a result status (DRAFT / SUBMITTED). */
+export function resultStatusLabel(status: string | undefined | null, t: Translator): string {
+  return (status || "DRAFT").toUpperCase() === "SUBMITTED" ? t("statusSubmitted") : t("statusDraft")
+}
+
+export const getColumns = (
+  context: ColumnsContext,
+  t: Translator,
+  tc: Translator
+): ColumnDef<AssessmentResult>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -54,7 +77,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
         type="checkbox"
         checked={table.getIsAllPageRowsSelected()}
         onChange={(e) => table.toggleAllPageRowsSelected(!!e.target.checked)}
-        aria-label="Select all"
+        aria-label={t("selectAll")}
       />
     ),
     cell: ({ row }) => (
@@ -62,7 +85,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
         type="checkbox"
         checked={row.getIsSelected()}
         onChange={(e) => row.toggleSelected(!!e.target.checked)}
-        aria-label="Select row"
+        aria-label={t("selectRow")}
       />
     ),
     enableSorting: false,
@@ -78,7 +101,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="-ml-4 h-8"
         >
-          Assessment
+          {t("colAssessment")}
           {isSorted === "asc" ? (
             <IconArrowUp className="ml-2 size-4" />
           ) : isSorted === "desc" ? (
@@ -101,7 +124,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="-ml-4 h-8"
         >
-          Position
+          {t("colPosition")}
           {isSorted === "asc" ? (
             <IconArrowUp className="ml-2 size-4" />
           ) : isSorted === "desc" ? (
@@ -124,7 +147,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="-ml-4 h-8"
         >
-          Competency
+          {t("colCompetency")}
           {isSorted === "asc" ? (
             <IconArrowUp className="ml-2 size-4" />
           ) : isSorted === "desc" ? (
@@ -139,19 +162,19 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
   },
   {
     accessorKey: "assessor.type",
-    header: "Assessor Type",
+    header: t("assessorTypeLabel"),
     cell: ({ row }) => {
       const type = row.original.assessor?.type
       return (
-        <span className="capitalize">
-          {type || "-"}
+        <span>
+          {assessorTypeLabel(type, t)}
         </span>
       )
     },
   },
   {
     id: "assessorName",
-    header: "Assessor Name",
+    header: t("assessorNameLabel"),
     cell: ({ row }) => {
       const assessorId = row.original.assessorId
       const assessor = context.assessors.find((a: any) => a.id === assessorId)
@@ -173,7 +196,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="-ml-4 h-8"
         >
-          Score
+          {t("colScore")}
           {isSorted === "asc" ? (
             <IconArrowUp className="ml-2 size-4" />
           ) : isSorted === "desc" ? (
@@ -189,7 +212,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
       const status = row.original.status
       return (
         <span className="font-medium">
-          {status === 'SUBMITTED' ? (score?.toFixed(2) || "0.00") : "N/A"}
+          {status === 'SUBMITTED' ? (score?.toFixed(2) || "0.00") : t("notApplicable")}
         </span>
       )
     },
@@ -204,7 +227,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="-ml-4 h-8"
         >
-          Status
+          {t("statusLabel")}
           {isSorted === "asc" ? (
             <IconArrowUp className="ml-2 size-4" />
           ) : isSorted === "desc" ? (
@@ -223,14 +246,14 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
             ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
             : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
         }`}>
-          {status || 'DRAFT'}
+          {resultStatusLabel(status, t)}
         </span>
       )
     },
   },
   {
     id: "actions",
-    header: "Actions",
+    header: tc("actions"),
     cell: ({ row }) => {
       const result = row.original
       return (
@@ -242,6 +265,8 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
               e.stopPropagation()
               context.onView(result)
             }}
+            title={t("actionView")}
+            aria-label={t("actionView")}
           >
             <IconEye className="size-4" />
           </Button>
@@ -252,6 +277,8 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
               e.stopPropagation()
               context.onEdit(result)
             }}
+            title={t("actionEdit")}
+            aria-label={t("actionEdit")}
           >
             <IconEdit className="size-4" />
           </Button>
@@ -262,6 +289,8 @@ export const getColumns = (context: ColumnsContext): ColumnDef<AssessmentResult>
               e.stopPropagation()
               context.onDelete(result)
             }}
+            title={t("actionDelete")}
+            aria-label={t("actionDelete")}
           >
             <IconTrash className="size-4" />
           </Button>

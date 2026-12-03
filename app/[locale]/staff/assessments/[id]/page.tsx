@@ -30,7 +30,6 @@ import {
   IconPencil,
   IconInfoCircle
 } from "@tabler/icons-react"
-import { format } from "date-fns"
 import { CompetencyIndicatorsButton } from "@/features/competency-dictionary/competency-indicators-button"
 import { useTranslations } from "next-intl"
 import { Textarea } from "@/components/ui/textarea"
@@ -44,6 +43,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { AppDate } from "@/components/app-date"
 
 interface Assessment {
   id: string
@@ -501,9 +501,9 @@ function AssessmentDetailPageContent() {
           </CardHeader>
           <CardContent>
             <div className="text-sm">
-              <div>{format(new Date(assessment.startDate), "dd MMM yyyy")}</div>
+              <div><AppDate value={assessment.startDate} pattern="dd MMM yyyy" /></div>
               <div className="text-muted-foreground">{t('dateTo')}</div>
-              <div>{format(new Date(assessment.endDate), "dd MMM yyyy")}</div>
+              <div><AppDate value={assessment.endDate} pattern="dd MMM yyyy" /></div>
             </div>
           </CardContent>
         </Card>

@@ -30,10 +30,12 @@ import { MailTableSkeleton } from "@/features/admin/mails/components/mail-table-
 import { MailDataTable } from "@/features/admin/mails/components/mail-data-table"
 import { MailTableActions } from "@/features/admin/mails/components/mail-table-actions"
 import { MailViewDialog } from "@/features/admin/mails/components/mail-view-dialog"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 
 export default function MailManagementPage() {
   const t = useTranslations('AdminMailsPage')
+  const tc = useTranslations('Common')
+  const locale = useLocale()
   const [mails, setMails] = useState<Mail[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -105,9 +107,9 @@ export default function MailManagementPage() {
       getColumns({
         onEdit: handleOpenDialog,
         onDelete: handleOpenDeleteDialog,
-      }),
+      }, t, tc),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [locale]
   )
 
   // ==================== TABLE INITIALIZATION ====================

@@ -7,8 +7,8 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Training } from "./columns"
-import { format } from "date-fns"
 import { useTranslations } from "next-intl"
+import { AppDate } from "@/components/app-date"
 
 interface TrainingViewDialogProps {
   open: boolean
@@ -44,7 +44,7 @@ export function TrainingViewDialog({
             <div className="grid gap-2">
               <Label className="text-muted-foreground">{t('colStartDate')}</Label>
               <p className="text-sm font-medium">
-                {format(new Date(training.startDate), "dd MMMM yyyy")}
+                <AppDate value={training.startDate} pattern="dd MMMM yyyy" />
               </p>
             </div>
           )}
@@ -52,7 +52,7 @@ export function TrainingViewDialog({
             <div className="grid gap-2">
               <Label className="text-muted-foreground">{t('colEndDate')}</Label>
               <p className="text-sm font-medium">
-                {format(new Date(training.endDate), "dd MMMM yyyy")}
+                <AppDate value={training.endDate} pattern="dd MMMM yyyy" />
               </p>
             </div>
           )}

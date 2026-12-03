@@ -33,6 +33,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { AppDate } from "@/components/app-date"
 
 interface DashboardStats {
   totalStaff: number
@@ -594,7 +595,7 @@ function DataTablesPreview() {
                     <div className="flex-1">
                       <p className="text-sm font-medium">{assessment.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {t('endsLabel')} {endDate.toLocaleDateString()}
+                        {t('endsLabel')} <AppDate value={endDate} />
                       </p>
                     </div>
                     <Badge variant={daysLeft <= 2 ? "destructive" : daysLeft <= 5 ? "secondary" : "outline"}>

@@ -62,8 +62,8 @@ export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpd
 
   return (
     <Tabs defaultValue="all" className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <TabsList>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="all">{t('allStaffTab', { count: filteredStaff.length })}</TabsTrigger>
           <TabsTrigger value="completed" className="gap-2">
             <IconCheck className="size-3" />
@@ -88,7 +88,7 @@ export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpd
           </TabsTrigger>
         </TabsList>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <IconSearch className="absolute left-2 top-2.5 size-4 text-muted-foreground" />
             <Input

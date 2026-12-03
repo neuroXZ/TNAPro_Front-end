@@ -18,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { useTranslations } from "next-intl"
+import { assessorTypeLabel } from "./columns"
 
 interface AssessmentResult {
   id: string
@@ -82,6 +84,8 @@ export function ResultFormDialog({
   assessors,
   levels,
 }: ResultFormDialogProps) {
+  const t = useTranslations("AdminAssessmentResultsPage")
+  const tc = useTranslations("Common")
   const sortedLevels = [...levels].sort((a, b) => (a.value ?? 0) - (b.value ?? 0))
   const [formData, setFormData] = useState({
     assessmentId: "",
@@ -145,22 +149,22 @@ export function ResultFormDialog({
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {result ? "Edit Assessment Result" : "Add New Assessment Result"}
+              {result ? t("formEditTitle") : t("formAddTitle")}
             </DialogTitle>
             <DialogDescription>
-              {result ? "Update assessment result details" : "Create a new assessment result"}
+              {result ? t("formEditDesc") : t("formAddDesc")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="assessmentId">Assessment *</Label>
+              <Label htmlFor="assessmentId">{t("colAssessment")} *</Label>
               <Select
                 value={formData.assessmentId}
                 onValueChange={(value) => setFormData({ ...formData, assessmentId: value })}
                 required
               >
                 <SelectTrigger id="assessmentId">
-                  <SelectValue placeholder="Select assessment" />
+                  <SelectValue placeholder={t("selectAssessment")} />
                 </SelectTrigger>
                 <SelectContent>
                   {assessments.map((assessment) => (
@@ -172,14 +176,14 @@ export function ResultFormDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="positionId">Position *</Label>
+              <Label htmlFor="positionId">{t("colPosition")} *</Label>
               <Select
                 value={formData.positionId}
                 onValueChange={(value) => setFormData({ ...formData, positionId: value })}
                 required
               >
                 <SelectTrigger id="positionId">
-                  <SelectValue placeholder="Select position" />
+                  <SelectValue placeholder={t("selectPosition")} />
                 </SelectTrigger>
                 <SelectContent>
                   {positions.map((position) => (
@@ -191,14 +195,14 @@ export function ResultFormDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="competencyId">Competency *</Label>
+              <Label htmlFor="competencyId">{t("colCompetency")} *</Label>
               <Select
                 value={formData.competencyId}
                 onValueChange={(value) => setFormData({ ...formData, competencyId: value })}
                 required
               >
                 <SelectTrigger id="competencyId">
-                  <SelectValue placeholder="Select competency" />
+                  <SelectValue placeholder={t("selectCompetency")} />
                 </SelectTrigger>
                 <SelectContent>
                   {competencies.map((competency) => (
@@ -210,33 +214,33 @@ export function ResultFormDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="assessorId">Assessor *</Label>
+              <Label htmlFor="assessorId">{t("fieldAssessor")} *</Label>
               <Select
                 value={formData.assessorId}
                 onValueChange={(value) => setFormData({ ...formData, assessorId: value })}
                 required
               >
                 <SelectTrigger id="assessorId">
-                  <SelectValue placeholder="Select assessor" />
+                  <SelectValue placeholder={t("selectAssessor")} />
                 </SelectTrigger>
                 <SelectContent>
                   {assessors.map((assessor) => (
                     <SelectItem key={assessor.id} value={assessor.id}>
-                      {assessor.assessor?.name || assessor.staff?.name || "Unknown"} ({assessor.type})
+                      {assessor.assessor?.name || assessor.staff?.name || tc("unknown")} ({assessorTypeLabel(assessor.type, t)})
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="score">Score *</Label>
+              <Label htmlFor="score">{t("colScore")} *</Label>
               <Select
                 value={formData.score}
                 onValueChange={(value) => setFormData({ ...formData, score: value })}
                 required
               >
                 <SelectTrigger id="score">
-                  <SelectValue placeholder="Select level" />
+                  <SelectValue placeholder={t("selectLevel")} />
                 </SelectTrigger>
                 <SelectContent>
                   {sortedLevels.map((level) => (
@@ -248,28 +252,28 @@ export function ResultFormDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="status">Status *</Label>
+              <Label htmlFor="status">{t("statusLabel")} *</Label>
               <Select
                 value={formData.status}
                 onValueChange={(value) => setFormData({ ...formData, status: value })}
                 required
               >
                 <SelectTrigger id="status">
-                  <SelectValue placeholder="Select status" />
+                  <SelectValue placeholder={t("selectStatus")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="DRAFT">Draft</SelectItem>
-                  <SelectItem value="SUBMITTED">Submitted</SelectItem>
+                  <SelectItem value="DRAFT">{t("statusDraft")}</SelectItem>
+                  <SelectItem value="SUBMITTED">{t("statusSubmitted")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="remark">Remark</Label>
+              <Label htmlFor="remark">{t("fieldRemark")}</Label>
               <textarea
                 id="remark"
                 value={formData.remark}
                 onChange={(e) => setFormData({ ...formData, remark: e.target.value })}
-                placeholder="Enter remark (optional)"
+                placeholder={t("remarkPlaceholder")}
                 className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
               />
             </div>
@@ -281,10 +285,10 @@ export function ResultFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSaving}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Saving..." : result ? "Update" : "Create"}
+              {isSaving ? tc("saving") : result ? tc("update") : tc("create")}
             </Button>
           </DialogFooter>
         </form>

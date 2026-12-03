@@ -37,9 +37,9 @@ import {
   IconUserCheck,
   IconTrendingUp,
 } from "@tabler/icons-react"
-import { format } from "date-fns"
 import { useTranslations } from "next-intl"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
+import { useFormatDate } from "@/lib/date-format"
 
 interface DevelopmentStrategySummary {
   id: string
@@ -105,6 +105,7 @@ interface IdpViewProps {
 export function IdpView({ staffId, initialAssessmentId, title, description, generateDescription, headerAction }: IdpViewProps) {
   const isMobile = useIsMobile()
   const t = useTranslations('StaffIdpPage')
+  const fmtDate = useFormatDate()
   const { flags: featureFlags } = useFeatureFlags()
   const [assessments, setAssessments] = useState<Assessment[]>([])
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>("")
@@ -414,7 +415,7 @@ export function IdpView({ staffId, initialAssessmentId, title, description, gene
                         <span className="text-sm">{assessment.name}</span>
                         {assessment.startDate && (
                           <span className="text-xs text-muted-foreground">
-                            {` (${format(new Date(assessment.startDate), "dd MMM yyyy")})`}
+                            {` (${fmtDate(assessment.startDate, "dd MMM yyyy")})`}
                           </span>
                         )}
                         {scoredById && !scoredById.has(assessment.id) && (
@@ -468,7 +469,7 @@ export function IdpView({ staffId, initialAssessmentId, title, description, gene
                     {assessments.map((assessment) => (
                       <SelectItem key={assessment.id} value={assessment.id}>
                         {assessment.name}
-                        {assessment.startDate && ` (${format(new Date(assessment.startDate), "dd MMM yyyy")})`}
+                        {assessment.startDate && ` (${fmtDate(assessment.startDate, "dd MMM yyyy")})`}
                         {scoredById && !scoredById.has(assessment.id) && (
                           <span className="text-muted-foreground">{` · ${t('noScoresTag')}`}</span>
                         )}
@@ -512,7 +513,7 @@ export function IdpView({ staffId, initialAssessmentId, title, description, gene
                     {idpResult.positionName}
                   </p>
                   <Badge variant="outline" className="text-xs w-fit">
-                    {t('generated', { date: format(new Date(idpResult.generatedAt), "dd MMM yyyy") })}
+                    {t('generated', { date: fmtDate(idpResult.generatedAt, "dd MMM yyyy") })}
                   </Badge>
                 </div>
               </MobileCardHeader>
@@ -548,7 +549,7 @@ export function IdpView({ staffId, initialAssessmentId, title, description, gene
                     </CardDescription>
                   </div>
                   <Badge variant="outline">
-                    {t('generated', { date: format(new Date(idpResult.generatedAt), "dd MMM yyyy HH:mm") })}
+                    {t('generated', { date: fmtDate(idpResult.generatedAt, "dd MMM yyyy HH:mm") })}
                   </Badge>
                 </div>
               </CardHeader>

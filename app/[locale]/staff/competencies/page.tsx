@@ -91,7 +91,7 @@ export default function MyCompetencies() {
       setCompetencies(enrichedData)
     } catch (error) {
       console.error("Failed to fetch competencies:", error)
-      toast.error("Failed to load competencies")
+      toast.error(t("loadError"))
     } finally {
       setIsLoading(false)
     }

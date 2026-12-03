@@ -22,8 +22,8 @@ import {
 import { useAuth } from "@/providers/auth-provider"
 import { staffAPI, assessmentAPI, trainingAPI, idpAPI, rtnAPI } from "@/lib/api"
 import { useRouter } from "next/navigation"
-import { format } from "date-fns"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { AppDate } from "@/components/app-date"
 
 interface DashboardStats {
   totalCompetencies: number
@@ -389,7 +389,7 @@ export default function StaffDashboard() {
                 {idpSummary.lastGenerated && (
                   <div className="flex items-center justify-between pt-2 border-t">
                     <p className="text-sm text-muted-foreground">
-                      {t('generatedLabel')} {format(new Date(idpSummary.lastGenerated), "dd MMM yyyy HH:mm")}
+                      {t('generatedLabel')} <AppDate value={idpSummary.lastGenerated} pattern="dd MMM yyyy HH:mm" />
                     </p>
                     <Button 
                       onClick={() => router.push('/staff/idp')}
@@ -467,7 +467,7 @@ export default function StaffDashboard() {
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {t('dueLabel')} {format(new Date(assessment.endDate), "dd MMM yyyy")}
+                          {t('dueLabel')} <AppDate value={assessment.endDate} pattern="dd MMM yyyy" />
                         </p>
                       </div>
                       <IconArrowRight className="size-4 text-muted-foreground" />
@@ -536,7 +536,7 @@ export default function StaffDashboard() {
                       <div className="flex items-center gap-2 mt-1">
                         {training.startDate && training.endDate && (
                           <p className="text-xs text-muted-foreground">
-                            {format(new Date(training.startDate), "dd MMM")} - {format(new Date(training.endDate), "dd MMM yyyy")}
+                            <AppDate value={training.startDate} pattern="dd MMM" /> - <AppDate value={training.endDate} pattern="dd MMM yyyy" />
                           </p>
                         )}
                       </div>

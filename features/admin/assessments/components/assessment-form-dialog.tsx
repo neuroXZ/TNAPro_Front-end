@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
+import { useTranslations } from "next-intl"
 
 interface Assessment {
   id: string
@@ -40,6 +41,8 @@ export function AssessmentFormDialog({
   onSubmit,
 }: AssessmentFormDialogProps) {
   const { flags: featureFlags } = useFeatureFlags()
+  const t = useTranslations("AdminAssessmentsPage")
+  const tc = useTranslations("Common")
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -129,36 +132,36 @@ export function AssessmentFormDialog({
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>
-              {assessment ? "Edit Assessment" : "Add New Assessment"}
+              {assessment ? t("formEditTitle") : t("formAddTitle")}
             </DialogTitle>
             <DialogDescription>
-              {assessment ? "Update assessment campaign details" : "Create a new assessment campaign"}
+              {assessment ? t("formEditDesc") : t("formAddDesc")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Assessment Name *</Label>
+              <Label htmlFor="name">{t("fieldName")}</Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Q4 2025 Competency Assessment"
+                placeholder={t("namePlaceholder")}
                 required
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">{tc("description")}</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Enter assessment description"
+                placeholder={t("descriptionPlaceholder")}
                 rows={3}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="startDate">Start Date</Label>
+                <Label htmlFor="startDate">{t("fieldStartDate")}</Label>
                 <Input
                   id="startDate"
                   type="date"
@@ -167,7 +170,7 @@ export function AssessmentFormDialog({
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="endDate">End Date</Label>
+                <Label htmlFor="endDate">{t("fieldEndDate")}</Label>
                 <Input
                   id="endDate"
                   type="date"
@@ -178,20 +181,20 @@ export function AssessmentFormDialog({
             </div>
             {featureFlags.superiorOnlyAssessment ? (
               <div className="space-y-2">
-                <Label>Weightage Configuration</Label>
+                <Label>{t("weightageTitle")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  This deployment is superior-only — assessments are scored 100% from the superior's rating, no self-assessment weight.
+                  {t("weightageSuperiorOnly")}
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
-                <Label>Weightage Configuration</Label>
+                <Label>{t("weightageTitle")}</Label>
                 <p className="text-xs text-muted-foreground">
-                  Set the weight for each assessment type (should total 100%)
+                  {t("weightageHint")}
                 </p>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="weightageSelf">Self (%)</Label>
+                    <Label htmlFor="weightageSelf">{t("weightageSelf")}</Label>
                     <Input
                       id="weightageSelf"
                       type="number"
@@ -204,7 +207,7 @@ export function AssessmentFormDialog({
                     />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="weightageSuperior">Superior (%)</Label>
+                    <Label htmlFor="weightageSuperior">{t("weightageSuperior")}</Label>
                     <Input
                       id="weightageSuperior"
                       type="number"
@@ -227,10 +230,10 @@ export function AssessmentFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isSaving}
             >
-              Cancel
+              {tc("cancel")}
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Saving..." : assessment ? "Update" : "Create"}
+              {isSaving ? tc("saving") : assessment ? tc("update") : tc("create")}
             </Button>
           </DialogFooter>
         </form>

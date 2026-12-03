@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table"
 import { Assessment } from "./columns"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 
 interface AssessmentDataTableProps {
   table: TanStackTable<Assessment>
@@ -16,6 +17,7 @@ interface AssessmentDataTableProps {
 }
 
 export function AssessmentDataTable({ table, columnsLength }: AssessmentDataTableProps) {
+  const t = useTranslations("AdminAssessmentsPage")
   const router = useRouter()
 
   return (
@@ -71,7 +73,7 @@ export function AssessmentDataTable({ table, columnsLength }: AssessmentDataTabl
                 colSpan={columnsLength}
                 className="h-24 text-center"
               >
-                No assessments found
+                {t("empty")}
               </TableCell>
             </TableRow>
           )}

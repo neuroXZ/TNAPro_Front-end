@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
+import { useTranslations } from "next-intl"
 
 interface MailTableActionsProps {
   selectedCount: number
@@ -12,16 +13,18 @@ export function MailTableActions({
   onAdd,
   onBulkDelete,
 }: MailTableActionsProps) {
+  const t = useTranslations("AdminMailsPage")
+  const tc = useTranslations("Common")
   return (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" onClick={onAdd}>
         <IconPlus className="mr-2 size-4" />
-        Add Mail Template
+        {t("addButton")}
       </Button>
       {selectedCount > 0 && (
         <Button variant="destructive" size="sm" onClick={onBulkDelete}>
           <IconTrash className="mr-2 size-4" />
-          Delete Selected ({selectedCount})
+          {tc("deleteSelected", { count: selectedCount })}
         </Button>
       )}
     </div>

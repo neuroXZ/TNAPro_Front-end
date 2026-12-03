@@ -6,6 +6,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
 import { IconEye, IconEdit, IconTrash, IconArrowUp, IconArrowDown, IconArrowsSort } from "@tabler/icons-react"
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
+import { AppDate } from "@/components/app-date"
 
 export interface Assessment {
   id: string
@@ -27,7 +29,13 @@ interface ColumnsContext {
   onDelete: (assessment: Assessment) => void
 }
 
-export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => [
+type Translator = ReturnType<typeof useTranslations>
+
+export const getColumns = (
+  context: ColumnsContext,
+  t: Translator,
+  tc: Translator
+): ColumnDef<Assessment>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -37,7 +45,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
           (table.getIsSomePageRowsSelected() && "indeterminate")
         }
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
+        aria-label={t("selectAll")}
         onClick={(e) => e.stopPropagation()}
       />
     ),
@@ -45,7 +53,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
       <Checkbox
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
+        aria-label={t("selectRow")}
         onClick={(e) => e.stopPropagation()}
       />
     ),
@@ -61,7 +69,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           className="-ml-4"
         >
-          Assessment Name
+          {t("colName")}
           {column.getIsSorted() === "asc" ? (
             <IconArrowUp className="ml-2 size-4" />
           ) : column.getIsSorted() === "desc" ? (
@@ -75,11 +83,11 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
   },
   {
     accessorKey: "startDate",
-    header: "Start Date",
+    header: t("colStartDate"),
     cell: ({ row }) => {
       const startDate = row.original.startDate
       return startDate ? (
-        <span>{new Date(startDate).toLocaleDateString()}</span>
+        <span><AppDate value={startDate} /></span>
       ) : (
         <span className="text-muted-foreground">-</span>
       )
@@ -87,11 +95,11 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
   },
   {
     accessorKey: "endDate",
-    header: "End Date",
+    header: t("colEndDate"),
     cell: ({ row }) => {
       const endDate = row.original.endDate
       return endDate ? (
-        <span>{new Date(endDate).toLocaleDateString()}</span>
+        <span><AppDate value={endDate} /></span>
       ) : (
         <span className="text-muted-foreground">-</span>
       )
@@ -100,7 +108,7 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
   
   {
     accessorKey: "_count.assessmentResults",
-    header: "Total Results",
+    header: () => <span title={t("colTotalResultsHint")}>{t("colTotalResults")}</span>,
     cell: ({ row }) => {
       const completedStaff = row.original.completedStaff || 0
       const totalStaff = row.original.totalStaff || 0
@@ -113,31 +121,31 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
   },
   {
     id: "status",
-    header: "Status",
+    header: t("colStatus"),
     cell: ({ row }) => {
       const startDate = row.original.startDate
       const endDate = row.original.endDate
       const now = new Date()
 
       if (!startDate || !endDate) {
-        return <Badge variant="secondary">No Date</Badge>
+        return <Badge variant="secondary">{t("statusNoDate")}</Badge>
       }
 
       const start = new Date(startDate)
       const end = new Date(endDate)
 
       if (now < start) {
-        return <Badge className="bg-yellow-600 hover:bg-yellow-700 text-white">Coming Soon</Badge>
+        return <Badge className="bg-yellow-600 hover:bg-yellow-700 text-white">{t("statusComingSoon")}</Badge>
       } else if (now >= start && now <= end) {
-        return <Badge className="bg-green-600 hover:bg-green-700 text-white">Active</Badge>
+        return <Badge className="bg-green-600 hover:bg-green-700 text-white">{t("statusActive")}</Badge>
       } else {
-        return <Badge className="bg-red-600 hover:bg-red-700 text-white">Ended</Badge>
+        return <Badge className="bg-red-600 hover:bg-red-700 text-white">{t("statusEnded")}</Badge>
       }
     },
   },
   {
     id: "actions",
-    header: () => <div className="text-right">Actions</div>,
+    header: () => <div className="text-right">{tc("actions")}</div>,
     cell: ({ row }) => {
       const assessment = row.original
       const router = useRouter()
@@ -151,6 +159,8 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
               e.stopPropagation()
               context.onEdit(assessment)
             }}
+            title={t("actionEdit")}
+            aria-label={t("actionEdit")}
           >
             <IconEdit className="size-4" />
           </Button>
@@ -161,6 +171,8 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
               e.stopPropagation()
               router.push(`/admin/assessments/${assessment.id}`)
             }}
+            title={t("actionView")}
+            aria-label={t("actionView")}
           >
             <IconEye className="size-4" />
           </Button>
@@ -171,6 +183,8 @@ export const getColumns = (context: ColumnsContext): ColumnDef<Assessment>[] => 
               e.stopPropagation()
               context.onDelete(assessment)
             }}
+            title={t("actionDelete")}
+            aria-label={t("actionDelete")}
           >
             <IconTrash className="size-4" />
           </Button>

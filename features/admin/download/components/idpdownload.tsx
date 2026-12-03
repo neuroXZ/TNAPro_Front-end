@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils"
 import { IconFileText, IconDownload, IconUserCheck, IconTarget, IconTrendingUp, IconInfoCircle } from "@tabler/icons-react"
 import { format } from "date-fns"
 import { useEffect } from "react"
+import { useTranslations } from "next-intl"
+import { useFormatDate } from "@/lib/date-format"
 
 interface Staff {
   id: string
@@ -89,6 +91,8 @@ interface StaffIdpResults {
 }
 
 export default function AdminIdpDownloadPage() {
+  const t = useTranslations("AdminIdpDownload")
+  const fmtDate = useFormatDate()
   const [staffList, setStaffList] = useState<Staff[]>([])
   const [filteredStaffList, setFilteredStaffList] = useState<Staff[]>([])
   const [unitList, setUnitList] = useState<Unit[]>([])
@@ -157,7 +161,7 @@ export default function AdminIdpDownloadPage() {
       setAssessments(assessmentsData)
     } catch (error) {
       console.error("Failed to fetch data:", error)
-      toast.error("Failed to load data")
+      toast.error(t("loadError"))
     } finally {
       setIsLoading(false)
     }
@@ -194,7 +198,7 @@ export default function AdminIdpDownloadPage() {
         [staffId]: idpData
       }))
       
-      toast.success(`IDP generated successfully for ${idpData.staffName}!`)
+      toast.success(t("generatedFor", { name: idpData.staffName }))
     } catch (error: unknown) {
       console.error("Failed to generate IDP - Full error:", error)
       if (axios.isAxiosError(error)) {
@@ -202,7 +206,7 @@ export default function AdminIdpDownloadPage() {
       }
       
       // Better error message extraction
-      let errorMessage = "Failed to generate IDP"
+      let errorMessage = t("generateFailed")
       
       if (axios.isAxiosError(error)) {
         const data = error.response?.data
@@ -224,17 +228,17 @@ export default function AdminIdpDownloadPage() {
       const staff = staffList.find(s => s.id === staffId)
       if (errorMessage.includes("assessment score missing")) {
         toast.error(
-          `Assessment incomplete for ${staff?.name || 'this staff'}. Please ensure all competency assessments (Self & Superior) are completed.`,
+          t("errIncomplete", { name: staff?.name || t("thisStaff") }),
           { duration: 5000 }
         )
       } else if (errorMessage.includes("No assessment results found")) {
         toast.error(
-          `No assessment results found for ${staff?.name || 'this staff'}. Please complete the assessment first.`,
+          t("errNoResults", { name: staff?.name || t("thisStaff") }),
           { duration: 5000 }
         )
       } else if (errorMessage.includes("No competencies defined")) {
         toast.error(
-          `No competencies defined for ${staff?.name || 'this staff'} position. Please configure position competencies first.`,
+          t("errNoCompetencies", { name: staff?.name || t("thisStaff") }),
           { duration: 5000 }
         )
       } else {
@@ -248,12 +252,12 @@ export default function AdminIdpDownloadPage() {
   const handleGenerateAllIdp = async () => {
     const staffToGenerate = filteredStaffList
     if (staffToGenerate.length === 0) {
-      toast.error("No staff members found to generate IDP")
+      toast.error(t("noStaffToGenerate"))
       return
     }
 
     setIsGenerating(true)
-    toast.info(`Starting IDP generation for ${staffToGenerate.length} staff members...`)
+    toast.info(t("startingAll", { count: staffToGenerate.length }))
     
     for (const staff of staffToGenerate) {
       await handleGenerateIdp(staff.id)
@@ -262,7 +266,7 @@ export default function AdminIdpDownloadPage() {
     }
     
     setIsGenerating(false)
-    toast.success(`IDP generation completed for all staff members!`)
+    toast.success(t("completedAll"))
   }
 
 
@@ -272,7 +276,7 @@ export default function AdminIdpDownloadPage() {
     if (!idpResult) return
 
     try {
-      toast.info("Generating CSV export...")
+      toast.info(t("generatingCsv"))
       
       const response = await idpAPI.exportCsv({
         staffId: staffId,
@@ -289,10 +293,10 @@ export default function AdminIdpDownloadPage() {
       link.remove()
       window.URL.revokeObjectURL(url)
 
-      toast.success("IDP exported to CSV successfully")
+      toast.success(t("csvSuccess"))
     } catch (error) {
       console.error("CSV Export Error:", error)
-      toast.error("Failed to export IDP to CSV")
+      toast.error(t("csvError"))
     }
   }
 
@@ -301,7 +305,7 @@ export default function AdminIdpDownloadPage() {
     if (!idpResult) return
 
     try {
-      toast.info("Generating PDF export...")
+      toast.info(t("generatingPdf"))
       
       const response = await idpAPI.exportPdf({
         staffId: staffId,
@@ -318,10 +322,10 @@ export default function AdminIdpDownloadPage() {
       link.remove()
       window.URL.revokeObjectURL(url)
 
-      toast.success("IDP exported to PDF successfully")
+      toast.success(t("pdfSuccess"))
     } catch (error) {
       console.error("PDF Export Error:", error)
-      toast.error("Failed to export IDP to PDF")
+      toast.error(t("pdfError"))
     }
   }
 
@@ -331,14 +335,14 @@ export default function AdminIdpDownloadPage() {
     return (
       <div className="space-y-4">
         <div>
-          <h1 className="text-3xl font-bold">Individual Development Plan (IDP)</h1>
+          <h1 className="text-3xl font-bold">{t("title")}</h1>
           <p className="text-muted-foreground mt-1">
-            Generate and manage staff development plans
+            {t("loadingDescription")}
           </p>
         </div>
         <Card>
           <CardContent className="py-8">
-            <div className="text-center text-muted-foreground">Loading...</div>
+            <div className="text-center text-muted-foreground">{t("loading")}</div>
           </CardContent>
         </Card>
       </div>
@@ -349,21 +353,21 @@ export default function AdminIdpDownloadPage() {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Individual Development Plan (IDP)</CardTitle>
+          <CardTitle>{t("title")}</CardTitle>
           <CardDescription>
-            View your key metrics and recent project activity. Track progress across all your active projects.
+            {t("description")}
           </CardDescription>        
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="unit">Filter by Unit (Optional)</Label>
+              <Label htmlFor="unit">{t("filterUnit")}</Label>
               <Select value={selectedUnit} onValueChange={setSelectedUnit}>
                 <SelectTrigger id="unit" className="w-full">
-                  <SelectValue placeholder="All Units" className="truncate" />
+                  <SelectValue placeholder={t("allUnits")} className="truncate" />
                 </SelectTrigger>
                 <SelectContent className="max-w-[300px]">
-                  <SelectItem value="all">All Units</SelectItem>
+                  <SelectItem value="all">{t("allUnits")}</SelectItem>
                   {unitList.map((unit) => (
                     <SelectItem key={unit.id} value={unit.id} className="max-w-[280px]">
                       <span className="truncate block">{unit.name}</span>
@@ -374,17 +378,17 @@ export default function AdminIdpDownloadPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="assessment">Assessment (Optional)</Label>
+              <Label htmlFor="assessment">{t("assessmentLabel")}</Label>
               <Select value={selectedAssessment || "latest"} onValueChange={(v) => setSelectedAssessment(v === "latest" ? "" : v)}>
                 <SelectTrigger id="assessment" className="w-full">
-                  <SelectValue placeholder="Use latest assessment" className="truncate" />
+                  <SelectValue placeholder={t("useLatestPlaceholder")} className="truncate" />
                 </SelectTrigger>
                 <SelectContent className="max-w-[400px]">
-                  <SelectItem value="latest">Use Latest</SelectItem>
+                  <SelectItem value="latest">{t("useLatest")}</SelectItem>
                   {assessments.map((assessment) => (
                     <SelectItem key={assessment.id} value={assessment.id} className="max-w-[380px]">
                       <span className="truncate block">
-                        {assessment.name} ({format(new Date(assessment.startDate), "dd MMM yyyy")})
+                        {assessment.name} ({fmtDate(assessment.startDate)})
                       </span>
                     </SelectItem>
                   ))}
@@ -393,18 +397,18 @@ export default function AdminIdpDownloadPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-transparent">Action</Label>
+              <Label className="text-transparent">{t("actionLabel")}</Label>
               <Button 
                 onClick={handleGenerateAllIdp} 
                 disabled={isGenerating || filteredStaffList.length === 0}
                 className="w-full"
               >
                 {isGenerating ? (
-                  <>Generating All...</>
+                  <>{t("generatingAll")}</>
                 ) : (
                   <>
                     <IconFileText className="size-4 mr-2" />
-                    Generate IDP for All Staff ({filteredStaffList.length})
+                    {t("generateAll", { count: filteredStaffList.length })}
                   </>
                 )}
               </Button>
@@ -416,12 +420,12 @@ export default function AdminIdpDownloadPage() {
       {/* Staff List with IDP Generation */}
       <Card>
         <CardHeader>
-          <CardTitle>Staff Members</CardTitle>
+          <CardTitle>{t("staffListTitle")}</CardTitle>
           <CardDescription>
-            Generate Individual Development Plans for staff members.
+            {t("staffListDescription")}
             {selectedUnit !== "all" && (
               <span className="block mt-1 text-sm font-medium">
-                Filtered by: {unitList.find(u => u.id === selectedUnit)?.name}
+                {t("filteredBy", { unit: unitList.find(u => u.id === selectedUnit)?.name ?? "" })}
               </span>
             )}
           </CardDescription>
@@ -430,8 +434,7 @@ export default function AdminIdpDownloadPage() {
           <div className="space-y-4">
             {filteredStaffList.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                No staff members found
-                {selectedUnit !== "all" && " for the selected unit"}
+                {selectedUnit !== "all" ? t("noStaffForUnit") : t("noStaff")}
               </div>
             ) : (
               filteredStaffList.map((staff) => {
@@ -446,7 +449,7 @@ export default function AdminIdpDownloadPage() {
                         <div>
                           <h3 className="font-medium">{staff.name}</h3>
                           <p className="text-sm text-muted-foreground">
-                            {staff.staffOrgId} • {staff.position?.name || 'No Position'}
+                            {staff.staffOrgId} • {staff.position?.name || t("noPosition")}
                             {staff.unit && (
                               <span className="ml-2">• {staff.unit.name}</span>
                             )}
@@ -456,7 +459,7 @@ export default function AdminIdpDownloadPage() {
                       {hasIdpResult && (
                         <div className="mt-2 text-xs text-green-600 bg-green-50 px-2 py-1 rounded">
                           <IconCheck className="inline h-3 w-3 mr-1" />
-                          IDP Generated on {format(new Date(hasIdpResult.generatedAt), "dd MMM yyyy, HH:mm")}
+                          {t("generatedOn", { when: fmtDate(hasIdpResult.generatedAt, "dd MMM yyyy, HH:mm") })}
                         </div>
                       )}
                     </div>
@@ -488,11 +491,11 @@ export default function AdminIdpDownloadPage() {
                           size="sm"
                         >
                           {isGeneratingThis ? (
-                            <>Generating...</>
+                            <>{t("generating")}</>
                           ) : (
                             <>
                               <IconFileText className="h-4 w-4 mr-1" />
-                              Generate IDP
+                              {t("generateOne")}
                             </>
                           )}
                         </Button>

@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { IconEye, IconArrowUp, IconArrowDown, IconArrowsSort } from "@tabler/icons-react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { AppDate } from "@/components/app-date"
 
 export interface Training {
   id: string
@@ -74,7 +75,7 @@ export const getColumns = (
     cell: ({ row }) => {
       const startDate = row.original.startDate
       return startDate ? (
-        <span>{new Date(startDate).toLocaleDateString()}</span>
+        <span><AppDate value={startDate} /></span>
       ) : (
         <span className="text-muted-foreground">-</span>
       )
@@ -86,7 +87,7 @@ export const getColumns = (
     cell: ({ row }) => {
       const endDate = row.original.endDate
       return endDate ? (
-        <span>{new Date(endDate).toLocaleDateString()}</span>
+        <span><AppDate value={endDate} /></span>
       ) : (
         <span className="text-muted-foreground">-</span>
       )

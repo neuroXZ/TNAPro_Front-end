@@ -25,6 +25,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+const LOCALES = ['en', 'ms', 'ms-kerajaan']
+
 const LOCALE_SHORT_LABEL: Record<string, string> = {
   en: "EN",
   ms: "MS",
@@ -58,13 +60,16 @@ export function SiteHeader() {
     }
   }, [])
   
-  // Breadcrumb labels are normally just the capitalized URL segment (works
-  // fine since most admin route slugs already are the English word — units,
-  // positions, grades, ...). A few slugs are Malay words that need an actual
-  // translated label instead (negeri/zon), so those get an override here.
-  const BREADCRUMB_SEGMENT_OVERRIDES: Record<string, string> = {
-    negeri: t('breadcrumbNegeri'),
-    zon: t('breadcrumbZon'),
+  // Breadcrumb labels come from SiteHeader.breadcrumbs.<url-segment> so they
+  // follow the selected language (the raw slug is English, e.g.
+  // "assessment-results"). Record ids in detail routes show as "Details";
+  // any other unknown segment falls back to the capitalised slug.
+  const isRecordId = (segment: string) => /^[a-z0-9]{16,}$/i.test(segment) && /\d/.test(segment)
+  const segmentLabel = (segment: string): string => {
+    const key = `breadcrumbs.${segment}`
+    if (t.has(key)) return t(key)
+    if (isRecordId(segment)) return t('breadcrumbs.details')
+    return segment.charAt(0).toUpperCase() + segment.slice(1)
   }
 
   // Generate breadcrumb items from pathname
@@ -74,8 +79,20 @@ export function SiteHeader() {
 
     for (let i = 0; i < paths.length; i++) {
       const path = paths[i]
+      // The locale prefix (/ms-kerajaan/...) is part of every href but is not
+      // a page of its own, so it gets no crumb.
+      if (i === 0 && LOCALES.includes(path)) continue
       const href = '/' + paths.slice(0, i + 1).join('/')
-      const label = BREADCRUMB_SEGMENT_OVERRIDES[path] ?? (path.charAt(0).toUpperCase() + path.slice(1))
+      const label = segmentLabel(path)
+
+      // Nested ids (/superior-assessments/<assessment>/<staff>) are one
+      // "Details" crumb, pointing at the deepest one.
+      const previous = breadcrumbs[breadcrumbs.length - 1]
+      if (previous && isRecordId(path) && isRecordId(paths[i - 1])) {
+        previous.href = href
+        previous.isLast = i === paths.length - 1
+        continue
+      }
 
       breadcrumbs.push({
         label,
@@ -91,10 +108,13 @@ export function SiteHeader() {
 
   // Get current page title for mobile
   const getCurrentPageTitle = () => {
-    const paths = pathname.split('/').filter(Boolean)
+    const paths = pathname
+      .split('/')
+      .filter(Boolean)
+      .filter((segment, i) => !(i === 0 && LOCALES.includes(segment)))
     if (paths.length === 0) return t('home')
     const lastPath = paths[paths.length - 1]
-    return BREADCRUMB_SEGMENT_OVERRIDES[lastPath] ?? (lastPath.charAt(0).toUpperCase() + lastPath.slice(1))
+    return segmentLabel(lastPath)
   }
 
   return (

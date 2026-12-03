@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 import {
   assessmentAPI,
   assessmentResultAPI,
@@ -26,6 +27,7 @@ import type {
 } from "../types"
 
 export function useAssessmentData(assessmentId: string) {
+  const t = useTranslations("AdminAssessmentDetailPage")
   const [assessment, setAssessment] = useState<Assessment | null>(null)
   const [results, setResults] = useState<AssessmentResult[]>([])
   const [positions, setPositions] = useState<Position[]>([])
@@ -76,7 +78,7 @@ export function useAssessmentData(assessmentId: string) {
       setUnits(unitsData)
       setGapRatioFloorNegative(settingsData?.[0]?.gapRatioFloorNegative ?? false)
     } catch (error) {
-      toast.error("Failed to fetch data")
+      toast.error(t("fetchDataError"))
       console.error(error)
     } finally {
       setIsLoading(false)
@@ -193,7 +195,7 @@ export function useAssessmentData(assessmentId: string) {
           name: staffMember.name,
           orgId: staffMember.orgId,
           positionId: staffMember.positionId,
-          positionName: position?.name || "No Position",
+          positionName: position?.name || t("noPosition"),
           hasResults,
           superior,
         }

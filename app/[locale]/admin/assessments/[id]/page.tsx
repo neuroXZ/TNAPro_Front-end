@@ -9,6 +9,7 @@ import { useAssessmentData } from "@/features/admin/assessments/[id]/hooks/useAs
 import { WeightageCard } from "@/features/admin/assessments/[id]/components/WeightageCard"
 import { StaffList } from "@/features/admin/assessments/[id]/components/StaffList"
 import { useTranslations } from "next-intl"
+import { AppDate } from "@/components/app-date"
 
 export default function AssessmentDetailPage() {
   const t = useTranslations('AdminAssessmentDetailPage')
@@ -56,9 +57,8 @@ export default function AssessmentDetailPage() {
         <div>
           <h1 className="text-3xl font-bold text-primary">{assessment?.name}</h1>
           <p className="text-muted-foreground">
-            {assessment?.startDate &&
-              `${new Date(assessment.startDate).toLocaleDateString()} - `}
-            {assessment?.endDate && new Date(assessment.endDate).toLocaleDateString()}
+            {assessment?.startDate && <><AppDate value={assessment.startDate} /> - </>}
+            {assessment?.endDate && <AppDate value={assessment.endDate} />}
             {assessment?.startDate && assessment?.endDate && " • "}
             {results.length === 1 ? t('resultsRecordedSingle', { count: results.length }) : t('resultsRecordedMultiple', { count: results.length })}
           </p>

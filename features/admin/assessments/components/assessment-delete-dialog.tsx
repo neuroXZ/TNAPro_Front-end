@@ -1,3 +1,5 @@
+"use client"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useTranslations } from "next-intl"
 
 interface AssessmentDeleteDialogProps {
   open: boolean
@@ -22,22 +25,24 @@ export function AssessmentDeleteDialog({
   assessmentName,
   onConfirm,
 }: AssessmentDeleteDialogProps) {
+  const t = useTranslations("AdminAssessmentsPage")
+  const tc = useTranslations("Common")
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+          <AlertDialogTitle>{tc("confirmTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete "{assessmentName}" and all associated results. This action cannot be undone.
+            {t("deleteWarning", { name: assessmentName ?? "" })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            Delete
+            {tc("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

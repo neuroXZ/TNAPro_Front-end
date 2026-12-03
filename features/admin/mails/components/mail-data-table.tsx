@@ -8,6 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Mail } from "./columns"
+import { useTranslations } from "next-intl"
 
 interface MailDataTableProps {
   table: TanStackTable<Mail>
@@ -16,6 +17,7 @@ interface MailDataTableProps {
 }
 
 export function MailDataTable({ table, columnsLength, onRowClick }: MailDataTableProps) {
+  const t = useTranslations("AdminMailsPage")
   return (
     <div className="rounded-md border">
       <Table>
@@ -60,7 +62,7 @@ export function MailDataTable({ table, columnsLength, onRowClick }: MailDataTabl
                 colSpan={columnsLength}
                 className="h-24 text-center"
               >
-                No mail templates found
+                {t("empty")}
               </TableCell>
             </TableRow>
           )}

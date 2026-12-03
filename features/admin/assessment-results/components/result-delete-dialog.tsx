@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { AssessmentResult } from "./columns"
+import { useTranslations } from "next-intl"
 
 interface ResultDeleteDialogProps {
   open: boolean
@@ -27,30 +28,34 @@ export function ResultDeleteDialog({
   selectedCount,
   onConfirm,
 }: ResultDeleteDialogProps) {
+  const t = useTranslations("AdminAssessmentResultsPage")
+  const tc = useTranslations("Common")
   const getResultName = () => {
     if (deletingResult) {
-      return `${deletingResult.assessment?.name || "Unknown"} - ${deletingResult.position?.name || "Unknown"} - ${deletingResult.competency?.name || "Unknown"}`
+      const unknown = tc("unknown")
+      return `${deletingResult.assessment?.name || unknown} - ${deletingResult.position?.name || unknown} - ${deletingResult.competency?.name || unknown}`
     }
-    return `${selectedCount} assessment result(s)`
+    return t("deleteCount", { count: selectedCount })
   }
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+          <AlertDialogTitle>{tc("confirmTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete <span className="font-semibold">{getResultName()}</span>.
-            This action cannot be undone.
+            {t.rich("deleteWarning", {
+              name: () => <span className="font-semibold">{getResultName()}</span>,
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            Delete
+            {tc("delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

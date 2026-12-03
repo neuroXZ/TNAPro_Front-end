@@ -45,10 +45,11 @@ import {
   IconAlertTriangle,
 } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { format } from "date-fns"
+import { useTranslations } from "next-intl"
+import { useFormatDate } from "@/lib/date-format"
 
-// English-only, matching the audit-log admin page — this is an operator
-// utility, not a client-facing screen. Sidebar label is still translated.
+// Client admins see this page from the sidebar, so it is translated like
+// every other admin page (en / ms / ms-kerajaan, AdminMailQueuePage).
 
 const STATUS_VARIANT: Record<MailJobStatus, "default" | "secondary" | "destructive" | "outline"> = {
   SENT: "default",
@@ -68,14 +69,25 @@ function formatType(t: string): string {
 }
 
 // "~N day(s)" for a backlog that can't clear today, given the daily cap.
-function etaLabel(pending: number, dailyCap: number): string | null {
+function etaLabel(
+  pending: number,
+  dailyCap: number,
+  t: ReturnType<typeof useTranslations>
+): string | null {
   if (pending <= 0 || !dailyCap) return null
   const days = Math.ceil(pending / dailyCap)
   if (days <= 1) return null
-  return `~${days} days at ${dailyCap}/day`
+  return t("eta", { days, cap: dailyCap })
 }
 
 export default function MailQueuePage() {
+  const t = useTranslations("AdminMailQueuePage")
+  const tm = useTranslations("AdminMailsPage")
+  const fmt = useFormatDate()
+  const typeLabel = (mailType: string) =>
+    tm.has(`mailType_${mailType}`) ? tm(`mailType_${mailType}`) : formatType(mailType)
+  const statusLabel = (status: string) =>
+    t.has(`status_${status}`) ? t(`status_${status}`) : status
   const [batches, setBatches] = useState<MailBatchProgress[]>([])
   const [config, setConfig] = useState<MailQueueConfig | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -111,11 +123,11 @@ export default function MailQueuePage() {
       })
     } catch (error) {
       console.error(error)
-      if (showSpinner) toast.error("Failed to load mail queue.")
+      if (showSpinner) toast.error(t("loadError"))
     } finally {
       if (showSpinner) setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     fetchBatches(true)
@@ -128,16 +140,16 @@ export default function MailQueuePage() {
       setIsDraining(true)
       const result = await mailQueueAPI.drain()
       if (result.quotaExceeded) {
-        toast.warning(result.reason || "Sending limit reached — the rest stays queued and resumes automatically.")
+        toast.warning(result.reason || t("quotaReached"))
       } else if (result.sent === 0 && result.failed === 0) {
-        toast.info(result.reason || "Nothing to send right now.")
+        toast.info(result.reason || t("nothingToSend"))
       } else {
-        toast.success(`Sent ${result.sent}${result.failed ? `, ${result.failed} failed` : ""}. ${result.remaining} still queued.`)
+        toast.success(t("drainResult", { sent: result.sent, failed: result.failed ?? 0, remaining: result.remaining }))
       }
       fetchBatches(false)
     } catch (error) {
       console.error(error)
-      toast.error("Failed to drain the queue.")
+      toast.error(t("drainError"))
     } finally {
       setIsDraining(false)
     }
@@ -148,11 +160,11 @@ export default function MailQueuePage() {
     const cap = capInput.trim() === "" ? null : Number.parseInt(capInput, 10)
     const rate = rateInput.trim() === "" ? null : Number.parseInt(rateInput, 10)
     if (cap !== null && (!Number.isFinite(cap) || cap < 1)) {
-      toast.error("Daily cap must be a whole number ≥ 1, or blank for the server default.")
+      toast.error(t("capInvalid"))
       return
     }
     if (rate !== null && (!Number.isFinite(rate) || rate < 1)) {
-      toast.error("Rate must be a whole number ≥ 1, or blank for the server default.")
+      toast.error(t("rateInvalid"))
       return
     }
     try {
@@ -164,11 +176,11 @@ export default function MailQueuePage() {
       } else {
         await settingAPI.create(payload)
       }
-      toast.success("Sending limits saved. New sends use them within a few minutes.")
+      toast.success(t("limitsSaved"))
       fetchBatches(false)
     } catch (error) {
       console.error(error)
-      toast.error("Failed to save limits.")
+      toast.error(t("limitsError"))
     } finally {
       setSavingLimits(false)
     }
@@ -178,11 +190,11 @@ export default function MailQueuePage() {
     try {
       setBusyBatch(batch.batchId)
       const { requeued } = await mailQueueAPI.retryBatch(batch.batchId)
-      toast.success(requeued > 0 ? `Requeued ${requeued} failed email(s).` : "No failed emails to retry.")
+      toast.success(requeued > 0 ? t("requeued", { count: requeued }) : t("nothingToRetry"))
       fetchBatches(false)
     } catch (error) {
       console.error(error)
-      toast.error("Failed to retry.")
+      toast.error(t("retryError"))
     } finally {
       setBusyBatch(null)
     }
@@ -192,11 +204,11 @@ export default function MailQueuePage() {
     try {
       setBusyBatch(batch.batchId)
       const { cancelled } = await mailQueueAPI.cancelBatch(batch.batchId)
-      toast.success(cancelled > 0 ? `Cancelled ${cancelled} pending email(s). Sent emails are unaffected.` : "No pending emails to cancel.")
+      toast.success(cancelled > 0 ? t("cancelled", { count: cancelled }) : t("nothingToCancel"))
       fetchBatches(false)
     } catch (error) {
       console.error(error)
-      toast.error("Failed to cancel.")
+      toast.error(t("cancelError"))
     } finally {
       setBusyBatch(null)
     }
@@ -217,7 +229,7 @@ export default function MailQueuePage() {
       setDetailJobs(jobs)
     } catch (error) {
       console.error(error)
-      toast.error("Failed to load batch details.")
+      toast.error(t("detailError"))
     } finally {
       setDetailLoading(false)
     }
@@ -227,43 +239,39 @@ export default function MailQueuePage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold text-primary">Mail Queue</h1>
+          <h1 className="text-3xl font-bold text-primary">{t("title")}</h1>
           <p className="text-muted-foreground">
-            Bulk emails (staff notifications, imports, assessment reminders) are sent in the
-            background at the provider&apos;s allowed rate. Track progress and retry failures here.
+            {t("description")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {config && (
             <span className="text-sm text-muted-foreground hidden sm:inline">
-              Cap {config.dailyCap}/day · {config.ratePerSecond}/sec
+              {t("capSummary", { cap: config.dailyCap, rate: config.ratePerSecond })}
             </span>
           )}
           <Button variant="outline" size="sm" onClick={() => fetchBatches(true)} disabled={isLoading}>
             <IconRefresh className="mr-1 size-4" />
-            Refresh
+            {t("refresh")}
           </Button>
           <Button size="sm" onClick={handleDrainNow} disabled={isDraining}>
             <IconMailFast className="mr-1 size-4" />
-            {isDraining ? "Sending…" : "Send now"}
+            {isDraining ? t("sending") : t("sendNow")}
           </Button>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Sending limits</CardTitle>
+          <CardTitle>{t("limitsTitle")}</CardTitle>
           <CardDescription>
-            Per-client override of how fast this deployment sends. Raise these when the client
-            moves to a paid email plan — no redeploy needed. Leave a field blank to use the
-            server default. The email provider and its credentials are still set via environment
-            variables, not here.
+            {t("limitsDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap items-end gap-4">
             <div className="space-y-1">
-              <Label htmlFor="cap">Daily cap (emails/day)</Label>
+              <Label htmlFor="cap">{t("capLabel")}</Label>
               <Input
                 id="cap"
                 type="number"
@@ -271,17 +279,17 @@ export default function MailQueuePage() {
                 className="w-40"
                 value={capInput}
                 onChange={(e) => setCapInput(e.target.value)}
-                placeholder="server default"
+                placeholder={t("serverDefaultPlaceholder")}
               />
               {config?.dailyCapSource === "env" && (
-                <p className="text-[11px] text-muted-foreground">Using server default ({config.dailyCap}).</p>
+                <p className="text-[11px] text-muted-foreground">{t("usingServerDefault", { value: config.dailyCap })}</p>
               )}
               {config?.dailyCapSource === "client" && (
-                <p className="text-[11px] text-muted-foreground">Client override active.</p>
+                <p className="text-[11px] text-muted-foreground">{t("clientOverride")}</p>
               )}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="rate">Rate (emails/sec)</Label>
+              <Label htmlFor="rate">{t("rateLabel")}</Label>
               <Input
                 id="rate"
                 type="number"
@@ -289,17 +297,17 @@ export default function MailQueuePage() {
                 className="w-40"
                 value={rateInput}
                 onChange={(e) => setRateInput(e.target.value)}
-                placeholder="server default"
+                placeholder={t("serverDefaultPlaceholder")}
               />
               {config?.ratePerSecondSource === "env" && (
-                <p className="text-[11px] text-muted-foreground">Using server default ({config.ratePerSecond}).</p>
+                <p className="text-[11px] text-muted-foreground">{t("usingServerDefault", { value: config.ratePerSecond })}</p>
               )}
               {config?.ratePerSecondSource === "client" && (
-                <p className="text-[11px] text-muted-foreground">Client override active.</p>
+                <p className="text-[11px] text-muted-foreground">{t("clientOverride")}</p>
               )}
             </div>
             <Button onClick={handleSaveLimits} disabled={savingLimits}>
-              {savingLimits ? "Saving…" : "Save limits"}
+              {savingLimits ? t("saving") : t("saveLimits")}
             </Button>
           </div>
         </CardContent>
@@ -307,9 +315,9 @@ export default function MailQueuePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Batches</CardTitle>
+          <CardTitle>{t("batchesTitle")}</CardTitle>
           <CardDescription>
-            Each row is one bulk send. Progress advances automatically; this list refreshes every few seconds.
+            {t("batchesDescription")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -321,25 +329,25 @@ export default function MailQueuePage() {
             </div>
           ) : batches.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Nothing queued yet. Bulk emails you send will appear here.
+              {t("empty")}
             </p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Batch</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead className="min-w-[220px]">Progress</TableHead>
-                    <TableHead>Last activity</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t("colBatch")}</TableHead>
+                    <TableHead>{t("colType")}</TableHead>
+                    <TableHead className="min-w-[220px]">{t("colProgress")}</TableHead>
+                    <TableHead>{t("colLastActivity")}</TableHead>
+                    <TableHead className="text-right">{t("colActions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {batches.map((b) => {
                     const goal = b.total - b.cancelled
                     const pct = goal > 0 ? Math.round((b.sent / goal) * 100) : 100
-                    const eta = etaLabel(b.pending, config?.dailyCap ?? 0)
+                    const eta = etaLabel(b.pending, config?.dailyCap ?? 0, t)
                     const busy = busyBatch === b.batchId
                     return (
                       <TableRow
@@ -348,13 +356,13 @@ export default function MailQueuePage() {
                         onClick={() => openDetail(b)}
                       >
                         <TableCell className="font-medium max-w-[220px] truncate">
-                          {b.batchLabel || "(untitled)"}
+                          {b.batchLabel || t("untitled")}
                           <div className="text-xs text-muted-foreground">
-                            {format(new Date(b.createdAt), "d MMM yyyy, HH:mm")}
+                            {fmt(b.createdAt, "d MMM yyyy, HH:mm")}
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                          {formatType(b.mailType)}
+                          {typeLabel(b.mailType)}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
@@ -368,16 +376,16 @@ export default function MailQueuePage() {
                           <div className="mt-1 flex flex-wrap gap-1">
                             {b.pending > 0 && (
                               <Badge variant="secondary" className="text-[10px]">
-                                <IconClock className="mr-0.5 size-3" />{b.pending} queued
+                                <IconClock className="mr-0.5 size-3" />{t("queuedCount", { count: b.pending })}
                               </Badge>
                             )}
                             {b.failed > 0 && (
                               <Badge variant="destructive" className="text-[10px]">
-                                <IconAlertTriangle className="mr-0.5 size-3" />{b.failed} failed
+                                <IconAlertTriangle className="mr-0.5 size-3" />{t("failedCount", { count: b.failed })}
                               </Badge>
                             )}
                             {b.cancelled > 0 && (
-                              <Badge variant="outline" className="text-[10px]">{b.cancelled} cancelled</Badge>
+                              <Badge variant="outline" className="text-[10px]">{t("cancelledCount", { count: b.cancelled })}</Badge>
                             )}
                             {eta && (
                               <span className="text-[10px] text-muted-foreground self-center">{eta}</span>
@@ -385,20 +393,20 @@ export default function MailQueuePage() {
                           </div>
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                          {format(new Date(b.lastActivityAt), "d MMM, HH:mm")}
+                          {fmt(b.lastActivityAt, "d MMM, HH:mm")}
                         </TableCell>
                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex justify-end gap-1">
                             {b.failed > 0 && (
                               <Button variant="outline" size="sm" disabled={busy} onClick={() => handleRetry(b)}>
                                 <IconReload className="mr-1 size-3.5" />
-                                Retry
+                                {t("retry")}
                               </Button>
                             )}
                             {b.pending > 0 && (
                               <Button variant="ghost" size="sm" disabled={busy} onClick={() => handleCancel(b)}>
                                 <IconX className="mr-1 size-3.5" />
-                                Cancel
+                                {t("cancel")}
                               </Button>
                             )}
                           </div>
@@ -416,12 +424,12 @@ export default function MailQueuePage() {
       <Dialog open={!!detailBatch} onOpenChange={(open) => !open && setDetailBatch(null)}>
         <DialogContent className="sm:max-w-[720px]">
           <DialogHeader>
-            <DialogTitle className="truncate">{detailBatch?.batchLabel || "Batch"}</DialogTitle>
+            <DialogTitle className="truncate">{detailBatch?.batchLabel || t("batchFallback")}</DialogTitle>
             <DialogDescription>
               {detailBatch && (
                 <>
-                  {detailBatch.sent} sent · {detailBatch.pending} queued · {detailBatch.failed} failed
-                  {detailBatch.cancelled > 0 ? ` · ${detailBatch.cancelled} cancelled` : ""}
+                  {t("detailSummary", { sent: detailBatch.sent, pending: detailBatch.pending, failed: detailBatch.failed })}
+                  {detailBatch.cancelled > 0 ? t("detailCancelled", { count: detailBatch.cancelled }) : ""}
                 </>
               )}
             </DialogDescription>
@@ -438,7 +446,7 @@ export default function MailQueuePage() {
                   if (detailBatch) loadDetailJobs(detailBatch.batchId, s)
                 }}
               >
-                {s === "ALL" ? "All" : s.charAt(0) + s.slice(1).toLowerCase()}
+                {statusLabel(s)}
               </Button>
             ))}
           </div>
@@ -449,14 +457,14 @@ export default function MailQueuePage() {
                 {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}
               </div>
             ) : detailJobs.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No emails in this view.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{t("noEmails")}</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Recipient</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Detail</TableHead>
+                    <TableHead>{t("colRecipient")}</TableHead>
+                    <TableHead>{t("colStatus")}</TableHead>
+                    <TableHead>{t("colDetail")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -467,15 +475,15 @@ export default function MailQueuePage() {
                         {j.staffName && <div className="text-xs text-muted-foreground">{j.recipient}</div>}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={STATUS_VARIANT[j.status]} className="text-[10px]">{j.status}</Badge>
+                        <Badge variant={STATUS_VARIANT[j.status]} className="text-[10px]">{statusLabel(j.status)}</Badge>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground max-w-[280px]">
                         {j.status === "FAILED" && j.lastError
                           ? <span className="text-destructive break-words">{j.lastError}</span>
                           : j.status === "SENT" && j.sentAt
-                          ? `Sent ${format(new Date(j.sentAt), "d MMM, HH:mm")}`
+                          ? t("sentAt", { when: fmt(j.sentAt, "d MMM, HH:mm") })
                           : j.attempts > 0
-                          ? `${j.attempts} attempt(s)`
+                          ? t("attempts", { count: j.attempts })
                           : "—"}
                       </TableCell>
                     </TableRow>
