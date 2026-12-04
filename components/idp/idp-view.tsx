@@ -216,7 +216,7 @@ export function IdpView({ staffId, initialAssessmentId, title, description, gene
 
       if (response.data) {
         setIdpResult(response.data)
-        toast.success(response.message || t('generateSuccess'))
+        toast.success(t('generateSuccess'))
       } else {
         setIdpResult(response)
         toast.success(t('generateSuccess'))

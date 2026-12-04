@@ -249,7 +249,7 @@ export default function AdminIdpPage() {
       // Backend returns { message, data } structure
       if (result.data) {
         setIdpResult(result.data);
-        toast.success(result.message || t('generateSuccess'));
+        toast.success(t('generateSuccess'));
       } else {
         // Fallback if backend returns data directly
         setIdpResult(result);
