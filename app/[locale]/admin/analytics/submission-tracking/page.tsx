@@ -42,9 +42,11 @@ import {
   IconCircleDashed,
   IconSearch,
   IconX,
+  IconBell,
 } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { useFormatDate } from "@/lib/date-format"
+import { SendReminderDialog } from "@/features/admin/analytics/submission-tracking/components/send-reminder-dialog";
 
 interface Assessment {
   id: string;
@@ -59,6 +61,8 @@ interface StaffSubmissionStatus {
   staffOrgId: string | null;
   positionName: string | null;
   unitName: string | null;
+  /** Assessor row id (one expected submission); what the reminder button sends. */
+  assessorId: string;
   assessorName: string | null;
   assessorType: string | null;
   status: SubmissionState;
@@ -106,6 +110,7 @@ export default function SubmissionTrackingPage() {
   const [typeFilter, setTypeFilter] = useState(ALL);
   const [statusFilter, setStatusFilter] = useState(ALL);
   const [unitFilter, setUnitFilter] = useState(ALL);
+  const [reminderOpen, setReminderOpen] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -178,6 +183,13 @@ export default function SubmissionTrackingPage() {
         .some((v) => v?.toLowerCase().includes(q));
     });
   }, [list, search, typeFilter, statusFilter, unitFilter]);
+
+  // Rows the reminder covers: what the table currently lists, minus anything
+  // already submitted. The backend re-checks each row's status before sending.
+  const pendingRowIds = useMemo(
+    () => filtered.filter((s) => s.status !== "SUBMITTED" && s.assessorId).map((s) => s.assessorId),
+    [filtered],
+  );
 
   const filtersActive = search !== "" || typeFilter !== ALL || statusFilter !== ALL || unitFilter !== ALL;
 
@@ -300,10 +312,22 @@ export default function SubmissionTrackingPage() {
                 <CardTitle className="text-lg">{t("resultsTitle")}</CardTitle>
                 <CardDescription className="flex items-center justify-between gap-4">
                   <span>{result.assessmentName}</span>
-                  <Button variant="default" size="sm" onClick={handleExportCsv}>
-                    <IconDownload className="size-4 mr-2" />
-                    {t("exportCsv")}
-                  </Button>
+                  <span className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setReminderOpen(true)}
+                      disabled={pendingRowIds.length === 0}
+                      title={pendingRowIds.length === 0 ? t("reminderNonePending") : t("reminderButtonHint")}
+                    >
+                      <IconBell className="size-4 mr-2" />
+                      {t("reminderButton", { count: pendingRowIds.length })}
+                    </Button>
+                    <Button variant="default" size="sm" onClick={handleExportCsv}>
+                      <IconDownload className="size-4 mr-2" />
+                      {t("exportCsv")}
+                    </Button>
+                  </span>
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
@@ -420,6 +444,19 @@ export default function SubmissionTrackingPage() {
             </Card>
           </div>
         </>
+      )}
+      {assessmentId && (
+        <SendReminderDialog
+          open={reminderOpen}
+          onOpenChange={(open) => {
+            setReminderOpen(open);
+            // Someone may have submitted meanwhile, and the numbers should match what was sent.
+            if (!open) handleGenerate();
+          }}
+          assessmentId={assessmentId}
+          assessorRowIds={pendingRowIds}
+          filtered={filtersActive}
+        />
       )}
     </div>
   );

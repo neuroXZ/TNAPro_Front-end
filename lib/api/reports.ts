@@ -247,6 +247,41 @@ export const submissionAPI = {
   },
 };
 
+// Assessment reminders ("Hantar Peringatan" on Submission Tracking). One
+// combined email per person still pending; assessorRowIds = the rows the admin
+// filtered (omit for everyone pending). Sent through the mail queue.
+export type ReminderPendingState = 'NOT_STARTED' | 'DRAFT';
+
+export interface ReminderPreview {
+  assessment: { id: string; name: string | null; deadline: string | null; ended: boolean };
+  template: { exists: boolean; isActive: boolean; sendTrigger: string | null; daysOffset: number | null };
+  recipients: { name: string | null; email: string | null; hasPassword: boolean; self: ReminderPendingState | null; rateCount: number }[];
+  noEmail: string[];
+  sample: { to: string; subject: string; html: string } | null;
+}
+
+export interface ReminderSendResult {
+  batchId: string | null;
+  recipients: number;
+  queued: number;
+  skippedDuplicates: number;
+  sent: number;
+  pending: number;
+  failed: number;
+}
+
+export const assessmentReminderAPI = {
+  preview: async (assessmentId: string, assessorRowIds?: string[]): Promise<ReminderPreview> => {
+    const response = await api.post('/assessment-reminders/preview', { assessmentId, assessorRowIds, appBaseUrl: window.location.origin });
+    return response.data;
+  },
+
+  send: async (assessmentId: string, assessorRowIds?: string[]): Promise<ReminderSendResult> => {
+    const response = await api.post('/assessment-reminders/send', { assessmentId, assessorRowIds, appBaseUrl: window.location.origin });
+    return response.data;
+  },
+};
+
 // Executive Summary API (flagship one-page report)
 export const executiveSummaryAPI = {
   getSummary: async (assessmentId: string) => {
