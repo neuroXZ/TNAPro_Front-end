@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { positionAPI, competencyAPI, positionCompetencyAPI, unitAPI, mappingTemplateAPI, templateLevelFor, type TemplateRuleInput, type PositionCompetencyDeleteImpact } from "@/lib/api"
-import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import {
   Card,
   CardContent,
@@ -102,15 +101,15 @@ export default function PositionCompetencyDetailPage() {
   const params = useParams()
   const router = useRouter()
   const positionId = params.id as string
-  const { flags: featureFlags } = useFeatureFlags()
 
   const [position, setPosition] = useState<Position | null>(null)
   const [allCompetencies, setAllCompetencies] = useState<Competency[]>([])
   const [positionCompetencies, setPositionCompetencies] = useState<PositionCompetency[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
-  // Unit scope: null = Global (org-wide) mappings, matching every client's
-  // existing data. Only relevant when unitScopedCompetency is on.
+  // Unit scope: null = Global (org-wide) mappings, which every client has.
+  // The selector is always shown: a client that never maps by unit simply
+  // stays on Global, and one that does can see and edit those lists here.
   const [units, setUnits] = useState<Unit[]>([])
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null)
   const [unitScopePopoverOpen, setUnitScopePopoverOpen] = useState(false)
@@ -146,10 +145,9 @@ export default function PositionCompetencyDetailPage() {
     fetchData()
   }, [positionId, selectedUnitId])
 
-  // Fetched separately from fetchData() so switching feature flags on/off
-  // never affects the competency-list fetch above.
+  // Fetched separately from fetchData() so a failed unit fetch never
+  // affects the competency-list fetch above.
   useEffect(() => {
-    if (!featureFlags.unitScopedCompetency) return
     unitAPI.getAll().then(setUnits).catch(() => {
       // Scope selector just shows no options - non-fatal, matches how
       // unit-form-dialog.tsx treats a failed negeriAPI.getAll().
@@ -159,7 +157,7 @@ export default function PositionCompetencyDetailPage() {
     // read as "staff answer 360". The listing page now shows the split and
     // the per-staff count instead of the raw total, so nothing needs the
     // two pages' first numbers to match any more.
-  }, [featureFlags.unitScopedCompetency])
+  }, [])
 
   // What a staff member in the selected unit is actually assessed on — the
   // same resolver the staff assessment form uses. Refetched when this
@@ -191,7 +189,6 @@ export default function PositionCompetencyDetailPage() {
   // both notices below for every client that doesn't use unit scoping.
   const [scopeSummary, setScopeSummary] = useState<ScopeSummary | null>(null)
   useEffect(() => {
-    if (!featureFlags.unitScopedCompetency) return
     let cancelled = false
     positionCompetencyAPI.getByPosition(positionId)
       .then((rows) => {
@@ -203,7 +200,7 @@ export default function PositionCompetencyDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [featureFlags.unitScopedCompetency, positionId, units, positionCompetencies])
+  }, [positionId, units, positionCompetencies])
 
   const perStaffRange = scopeSummary
     ? scopeSummary.perStaffMin === scopeSummary.perStaffMax
@@ -589,77 +586,75 @@ export default function PositionCompetencyDetailPage() {
           </p>
         </div>
 
-        {featureFlags.unitScopedCompetency && (
-          <div className="flex flex-col gap-1 sm:items-end">
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">{t('unitScopeLabel')}:</span>
-              <Popover open={unitScopePopoverOpen} onOpenChange={setUnitScopePopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={unitScopePopoverOpen}
-                    className="w-full justify-between sm:w-[220px]"
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <IconBuilding className="size-4 shrink-0 opacity-50" />
-                      {selectedUnitId === ALL_SCOPES
-                        ? t('unitScopeAll')
-                        : selectedUnitId
-                        ? units.find((u) => u.id === selectedUnitId)?.name ?? t('unitScopeGlobal')
-                        : t('unitScopeGlobal')}
-                    </span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[260px] p-0">
-                  <Command>
-                    <CommandInput placeholder={t('unitScopeSearchPlaceholder')} />
-                    <CommandList className="max-h-[260px] overflow-y-auto">
-                      <CommandEmpty>{t('unitScopeEmptyText')}</CommandEmpty>
-                      <CommandGroup>
+        <div className="flex flex-col gap-1 sm:items-end">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">{t('unitScopeLabel')}:</span>
+            <Popover open={unitScopePopoverOpen} onOpenChange={setUnitScopePopoverOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={unitScopePopoverOpen}
+                  className="w-full justify-between sm:w-[220px]"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <IconBuilding className="size-4 shrink-0 opacity-50" />
+                    {selectedUnitId === ALL_SCOPES
+                      ? t('unitScopeAll')
+                      : selectedUnitId
+                      ? units.find((u) => u.id === selectedUnitId)?.name ?? t('unitScopeGlobal')
+                      : t('unitScopeGlobal')}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[260px] p-0">
+                <Command>
+                  <CommandInput placeholder={t('unitScopeSearchPlaceholder')} />
+                  <CommandList className="max-h-[260px] overflow-y-auto">
+                    <CommandEmpty>{t('unitScopeEmptyText')}</CommandEmpty>
+                    <CommandGroup>
+                      <CommandItem
+                        key="all"
+                        value={t('unitScopeAll')}
+                        onSelect={() => {
+                          setSelectedUnitId(ALL_SCOPES)
+                          setUnitScopePopoverOpen(false)
+                        }}
+                      >
+                        {t('unitScopeAll')}
+                      </CommandItem>
+                      <CommandItem
+                        key="global"
+                        value={t('unitScopeGlobal')}
+                        onSelect={() => {
+                          setSelectedUnitId(null)
+                          setUnitScopePopoverOpen(false)
+                        }}
+                      >
+                        {t('unitScopeGlobal')}
+                      </CommandItem>
+                      {units.map((unit) => (
                         <CommandItem
-                          key="all"
-                          value={t('unitScopeAll')}
+                          key={unit.id}
+                          value={unit.name}
                           onSelect={() => {
-                            setSelectedUnitId(ALL_SCOPES)
+                            setSelectedUnitId(unit.id)
                             setUnitScopePopoverOpen(false)
                           }}
                         >
-                          {t('unitScopeAll')}
+                          {unit.name}
                         </CommandItem>
-                        <CommandItem
-                          key="global"
-                          value={t('unitScopeGlobal')}
-                          onSelect={() => {
-                            setSelectedUnitId(null)
-                            setUnitScopePopoverOpen(false)
-                          }}
-                        >
-                          {t('unitScopeGlobal')}
-                        </CommandItem>
-                        {units.map((unit) => (
-                          <CommandItem
-                            key={unit.id}
-                            value={unit.name}
-                            onSelect={() => {
-                              setSelectedUnitId(unit.id)
-                              setUnitScopePopoverOpen(false)
-                            }}
-                          >
-                            {unit.name}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-            <p className="max-w-[260px] text-right text-xs text-muted-foreground">
-              {selectedUnitId === ALL_SCOPES ? t('unitScopeAllHelperText') : t('unitScopeHelperText')}
-            </p>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
-        )}
+          <p className="max-w-[260px] text-right text-xs text-muted-foreground">
+            {selectedUnitId === ALL_SCOPES ? t('unitScopeAllHelperText') : t('unitScopeHelperText')}
+          </p>
+        </div>
       </div>
 
       {scopeSummary && selectedUnitId === null && (

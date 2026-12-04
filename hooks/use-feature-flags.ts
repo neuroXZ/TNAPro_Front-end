@@ -7,7 +7,6 @@ import { featuresAPI, type FeatureFlags } from "@/lib/api/features"
 // every optional feature stays off rather than briefly flashing on.
 const DEFAULT_FLAGS: FeatureFlags = {
   zonNegeri: false,
-  unitScopedCompetency: false,
   staffGred: false,
   modulFungsi: false,
   gapRatio: false,
