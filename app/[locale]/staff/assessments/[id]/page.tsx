@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { AppDate } from "@/components/app-date"
+import { SubmitConfirmDialog } from "@/components/assessment/submit-confirm-dialog"
 
 interface Assessment {
   id: string
@@ -314,6 +315,8 @@ function AssessmentDetailPageContent() {
       setIsSaving(false)
     }
   }
+
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
 
   const handleSubmit = async () => {
     const unanswered = Object.values(scores).filter(s => s.score === null)
@@ -606,7 +609,7 @@ function AssessmentDetailPageContent() {
             {t('saveDraft')}
           </Button>
           <Button 
-            onClick={handleSubmit}
+            onClick={() => setConfirmSubmitOpen(true)}
             disabled={isSaving || !withinPeriod || completedCount < totalCount || isSubmitted}
             variant={isSubmitted ? "outline" : "default"}
             className={isSubmitted ? "bg-green-50 border-green-500 text-green-700 hover:bg-green-100" : ""}
@@ -621,6 +624,13 @@ function AssessmentDetailPageContent() {
           </Button>
         </div>
       )}
+
+      <SubmitConfirmDialog
+        open={confirmSubmitOpen}
+        onOpenChange={setConfirmSubmitOpen}
+        count={Object.values(scores).filter((s) => s.score !== null).length}
+        onConfirm={handleSubmit}
+      />
     </div>
   )
 }

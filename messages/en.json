@@ -2091,7 +2091,12 @@
     "submitFailedToast": "Failed to submit assessment",
     "rateAllCompetenciesToast": "Please rate all competencies ({count} remaining)",
     "noPositionAssignedToast": "No position assigned. Please contact admin to assign a position.",
-    "selfAssessorNotFoundToast": "Self-assessor record not found. Please contact admin."
+    "selfAssessorNotFoundToast": "Self-assessor record not found. Please contact admin.",
+    "confirmSubmitTitle": "Submit this assessment?",
+    "confirmSubmitSelfDesc": "You are about to submit your self assessment for {count} competencies. Once submitted, your scores and remarks can no longer be changed.",
+    "confirmSubmitSuperiorDesc": "You are about to submit your assessment of {name} for {count} competencies. Once submitted, the scores and remarks can no longer be changed.",
+    "confirmSubmitCancel": "Review Again",
+    "confirmSubmitAction": "Yes, Submit"
   },
   "UnauthorizedPage": {
     "title": "403 - Unauthorized",

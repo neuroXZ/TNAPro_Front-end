@@ -2091,7 +2091,12 @@
     "submitFailedToast": "Gagal menghantar penilaian",
     "rateAllCompetenciesToast": "Sila nilai semua kompetensi ({count} lagi belum dinilai)",
     "noPositionAssignedToast": "Tiada jawatan ditetapkan. Sila hubungi admin untuk menetapkan jawatan.",
-    "selfAssessorNotFoundToast": "Rekod penilai kendiri tidak ditemui. Sila hubungi admin."
+    "selfAssessorNotFoundToast": "Rekod penilai kendiri tidak ditemui. Sila hubungi admin.",
+    "confirmSubmitTitle": "Hantar penilaian ini?",
+    "confirmSubmitSelfDesc": "Anda akan menghantar penilaian kendiri bagi {count} kompetensi. Selepas dihantar, skor dan catatan tidak boleh diubah lagi.",
+    "confirmSubmitSuperiorDesc": "Anda akan menghantar penilaian terhadap {name} bagi {count} kompetensi. Selepas dihantar, skor dan catatan tidak boleh diubah lagi.",
+    "confirmSubmitCancel": "Semak Semula",
+    "confirmSubmitAction": "Ya, Hantar"
   },
   "UnauthorizedPage": {
     "title": "403 - Tidak Dibenarkan",
