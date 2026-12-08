@@ -9,6 +9,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 import { IconUser, IconChevronDown, IconMoon, IconSun, IconLanguage } from "@tabler/icons-react"
 import { useRouter as useIntlRouter, usePathname as useIntlPathname } from '@/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { setLocaleChoice } from '@/lib/locale-preference'
 import { useIsMobile } from "@/hooks/use-mobile"
 import {
   Breadcrumb,
@@ -44,6 +45,8 @@ export function SiteHeader() {
   const intlPathname = useIntlPathname()
 
   const switchLocale = (newLocale: string) => {
+    // The user's own choice wins over the admin default from now on.
+    setLocaleChoice(newLocale)
     intlRouter.replace(intlPathname, { locale: newLocale })
   }
   

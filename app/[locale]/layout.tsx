@@ -5,6 +5,7 @@ import { AuthProvider } from "@/providers/auth-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { THEME_INLINE_SCRIPT } from "@/lib/theme-loader";
+import { LocaleDefaultGate } from "@/components/locale-default-gate";
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 
@@ -42,6 +43,8 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
+          {/* Admin default language / the user's own choice (lib/locale-preference.ts). */}
+          <LocaleDefaultGate />
           <ThemeProvider
             attribute="class"
             defaultTheme="light"

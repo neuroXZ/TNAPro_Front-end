@@ -62,7 +62,9 @@ import {
 import { toast } from "sonner"
 import { hexToOklch, oklchToHex } from "@/lib/color-utils"
 import { applyThemeColors } from "@/lib/theme-loader"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+import { usePathname as useIntlPathname, useRouter as useIntlRouter } from "@/navigation"
+import { getLocaleChoice, isSupportedLocale, setCachedDefaultLocale, type AppLocale } from "@/lib/locale-preference"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import { useFormatDate } from "@/lib/date-format"
 
@@ -83,6 +85,7 @@ interface Setting {
   superiorCanViewSubordinateIdp?: boolean
   notifySuperiorOnSelfSubmit?: boolean
   selfSubmitNoticeTiming?: SelfSubmitNoticeTiming
+  defaultLocale?: string | null
 }
 
 interface DashboardSummary {
@@ -107,6 +110,11 @@ export default function SettingsPage() {
   const [superiorCanViewSubordinateIdp, setSuperiorCanViewSubordinateIdp] = useState(false)
   const [notifySuperiorOnSelfSubmit, setNotifySuperiorOnSelfSubmit] = useState(false)
   const [selfSubmitNoticeTiming, setSelfSubmitNoticeTiming] = useState<SelfSubmitNoticeTiming>('DAILY')
+  // No default saved yet = English, the app's own default.
+  const [defaultLocale, setDefaultLocale] = useState<AppLocale>('en')
+  const currentLocale = useLocale()
+  const intlRouter = useIntlRouter()
+  const intlPathname = useIntlPathname()
   const [dashboardData, setDashboardData] = useState<DashboardSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
@@ -258,6 +266,7 @@ export default function SettingsPage() {
         setSuperiorCanViewSubordinateIdp(setting.superiorCanViewSubordinateIdp ?? false)
         setNotifySuperiorOnSelfSubmit(setting.notifySuperiorOnSelfSubmit ?? false)
         setSelfSubmitNoticeTiming(setting.selfSubmitNoticeTiming ?? 'DAILY')
+        setDefaultLocale(isSupportedLocale(setting.defaultLocale) ? setting.defaultLocale : 'en')
       }
     } catch (error) {
       toast.error(t('fetchError'))
@@ -355,6 +364,30 @@ export default function SettingsPage() {
       await fetchSettings()
     } catch (error) {
       setHideIdpFromStaff(!checked)
+      toast.error(t('saveError'))
+      console.error(error)
+    }
+  }
+
+  const handleChangeDefaultLocale = async (value: AppLocale) => {
+    const previous = defaultLocale
+    setDefaultLocale(value)
+    try {
+      if (settings?.id) {
+        await settingAPI.update(settings.id, { defaultLocale: value })
+      } else {
+        await settingAPI.create({ defaultLocale: value })
+      }
+      setCachedDefaultLocale(value)
+      toast.success(t('saveSuccess'))
+      await fetchSettings()
+      // The admin follows the new default too, unless they picked a language
+      // for themselves from the header switcher.
+      if (!getLocaleChoice() && value !== currentLocale) {
+        intlRouter.replace(intlPathname, { locale: value })
+      }
+    } catch (error) {
+      setDefaultLocale(previous)
       toast.error(t('saveError'))
       console.error(error)
     }
@@ -676,6 +709,28 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="defaultLocale">{t('labelDefaultLocale')}</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t('defaultLocaleHint')}
+                  </p>
+                </div>
+                <Select
+                  value={defaultLocale}
+                  onValueChange={(value) => handleChangeDefaultLocale(value as AppLocale)}
+                >
+                  <SelectTrigger id="defaultLocale" className="w-full sm:w-[240px] shrink-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="en">{t('defaultLocaleEn')}</SelectItem>
+                    <SelectItem value="ms">{t('defaultLocaleMs')}</SelectItem>
+                    <SelectItem value="ms-kerajaan">{t('defaultLocaleMsKerajaan')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               {featureFlags.gapRatio && (
                 <div className="flex items-center justify-between rounded-md border p-4">
                   <div className="space-y-0.5">
