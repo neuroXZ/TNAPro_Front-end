@@ -61,6 +61,7 @@ import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import { DataTablePagination } from "@/components/data-table-pagination"
 import { StaffFormDialog, type StaffFormData } from "@/features/admin/staff/components/staff-form-dialog"
 import { StaffDeleteDialog } from "@/features/admin/staff/components/staff-delete-dialog"
+import { StaffDeactivateDialog, type BlockedStaff } from "@/features/admin/staff/components/staff-deactivate-dialog"
 import { StaffTableSkeleton } from "@/features/admin/staff/components/staff-table-skeleton"
 import { StaffDataTable } from "@/features/admin/staff/components/staff-data-table"
 import { StaffTableActions } from "@/features/admin/staff/components/staff-table-actions"
@@ -85,6 +86,9 @@ export default function StaffManagementPage() {
   const [units, setUnits] = useState<Array<{ id: string; name: string }>>([])
   const [selectedPositionId, setSelectedPositionId] = useState<string>("all")
   const [selectedUnitId, setSelectedUnitId] = useState<string>("all")
+  // Deactivated staff (Nyahaktif) are listed too, but hidden unless asked for.
+  const [statusFilter, setStatusFilter] = useState<"active" | "inactive" | "all">("active")
+  const [deactivateTargets, setDeactivateTargets] = useState<BlockedStaff[]>([])
   const [positionPopoverOpen, setPositionPopoverOpen] = useState(false)
   const [unitPopoverOpen, setUnitPopoverOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
@@ -115,6 +119,9 @@ export default function StaffManagementPage() {
   const filteredStaff = useMemo(() => {
     let filtered = staff
 
+    if (statusFilter === "active") filtered = filtered.filter(s => !s.inactiveAt)
+    else if (statusFilter === "inactive") filtered = filtered.filter(s => !!s.inactiveAt)
+
     if (selectedPositionId && selectedPositionId !== "all") {
       filtered = filtered.filter(s => s.positionId === selectedPositionId)
     }
@@ -124,7 +131,7 @@ export default function StaffManagementPage() {
     }
 
     return filtered
-  }, [staff, selectedPositionId, selectedUnitId])
+  }, [staff, selectedPositionId, selectedUnitId, statusFilter])
 
   useEffect(() => {
     fetchStaff()
@@ -136,7 +143,7 @@ export default function StaffManagementPage() {
   const fetchStaff = async () => {
     try {
       setIsLoading(true)
-      const data = await staffAPI.getAll()
+      const data = await staffAPI.getAllWithInactive()
       setStaff(data)
       setRowSelection({})
     } catch (error: unknown) {
@@ -244,6 +251,17 @@ export default function StaffManagementPage() {
     setIsDeleteDialogOpen(true)
   }
 
+  const handleReactivate = async (target: Staff) => {
+    try {
+      await staffAPI.reactivate(target.id)
+      toast.success(t('reactivateSuccess', { name: target.name }), { duration: 8000 })
+      fetchStaff()
+    } catch (error) {
+      console.error(error)
+      toast.error(t('reactivateError'))
+    }
+  }
+
   // Define columns after handler functions are declared
   const columns = useMemo(
     () =>
@@ -251,6 +269,7 @@ export default function StaffManagementPage() {
         {
           onEdit: handleOpenDialog,
           onDelete: handleOpenDeleteDialog,
+          onReactivate: handleReactivate,
         },
         t,
         tc
@@ -305,9 +324,15 @@ export default function StaffManagementPage() {
     if (deleted.length > 0) {
       toast.success(deleted.length === 1 && targets.length === 1 ? t('deleteSuccess') : t('deletedMultiple', { count: deleted.length }))
     }
-    if (blocked.length === 1 && targets.length === 1) {
-      const { asRatee = 0, asRater = 0 } = blocked[0].body.details ?? {}
-      toast.error(t('deleteBlockedHasResults', { name: blocked[0].item.name, asRatee, asRater }), { duration: 15000 })
+    // Staff with results can't be deleted: offer to deactivate them instead
+    // (already-inactive ones need nothing more).
+    const toOffer = blocked.filter((f) => !f.item.inactiveAt)
+    if (toOffer.length > 0) {
+      setDeactivateTargets(toOffer.map((f) => ({
+        staff: f.item,
+        asRatee: f.body.details?.asRatee ?? 0,
+        asRater: f.body.details?.asRater ?? 0,
+      })))
     } else if (blocked.length > 0) {
       toast.error(t('deleteBlockedHasResultsMultiple', { count: blocked.length, names: shortNameList(blocked.map((f) => f.item.name)) }), { duration: 15000 })
     }
@@ -320,6 +345,29 @@ export default function StaffManagementPage() {
     setDeletingStaff(null)
     if (!deletingStaff) setRowSelection({})
     if (deleted.length > 0) fetchStaff()
+  }
+
+  const handleDeactivateConfirm = async () => {
+    let done = 0
+    const failedNames: string[] = []
+    for (const target of deactivateTargets) {
+      try {
+        await staffAPI.deactivate(target.staff.id)
+        done++
+      } catch (error) {
+        console.error(error)
+        failedNames.push(target.staff.name)
+      }
+    }
+    if (done > 0) {
+      toast.success(deactivateTargets.length === 1 && done === 1
+        ? t('deactivateSuccessSingle', { name: deactivateTargets[0].staff.name })
+        : t('deactivateSuccessMultiple', { count: done }))
+    }
+    if (failedNames.length > 0) toast.error(t('deactivateError', { names: shortNameList(failedNames) }))
+    setDeactivateTargets([])
+    setRowSelection({})
+    fetchStaff()
   }
 
   const handleDownloadTemplate = async () => {
@@ -388,6 +436,16 @@ export default function StaffManagementPage() {
               </CardDescription>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+                <SelectTrigger className="w-full sm:w-[150px]" aria-label={t('statusFilterLabel')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">{t('statusActive')}</SelectItem>
+                  <SelectItem value="inactive">{t('statusInactive')}</SelectItem>
+                  <SelectItem value="all">{t('statusAll')}</SelectItem>
+                </SelectContent>
+              </Select>
               <Popover open={positionPopoverOpen} onOpenChange={setPositionPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -532,6 +590,13 @@ export default function StaffManagementPage() {
         deletingStaff={deletingStaff}
         selectedCount={table.getFilteredSelectedRowModel().rows.length}
         onConfirm={handleDeleteConfirm}
+      />
+
+      <StaffDeactivateDialog
+        open={deactivateTargets.length > 0}
+        onOpenChange={(open) => { if (!open) setDeactivateTargets([]) }}
+        targets={deactivateTargets}
+        onConfirm={handleDeactivateConfirm}
       />
 
       <StaffViewDialog

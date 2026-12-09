@@ -22,7 +22,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { IconEye, IconEyeOff, IconUpload, IconX, IconUser } from "@tabler/icons-react"
 import { positionAPI, unitAPI, staffAPI, assessorAPI } from "@/lib/api"
 import { AssessorMultiPicker } from "@/features/admin/assessors/components/assessor-multi-picker"
-import { lockedAssessorIds, superiorIds as toSuperiorIds, type AssessorOption, type StaffAssessors } from "@/features/admin/assessors/types"
+import { ratedAssessorIds, superiorIds as toSuperiorIds, type AssessorOption, type StaffAssessors } from "@/features/admin/assessors/types"
 import { Staff } from "./columns"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
@@ -93,7 +93,7 @@ export function StaffFormDialog({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [superiorIds, setSuperiorIds] = useState<string[]>([])
   const [initialSuperiorIds, setInitialSuperiorIds] = useState<string[]>([])
-  const [lockedIds, setLockedIds] = useState<string[]>([])
+  const [ratedIds, setRatedIds] = useState<string[]>([])
   const [assessorsLoading, setAssessorsLoading] = useState(false)
   const [formData, setFormData] = useState<StaffFormData>({
     staffOrgId: editingStaff?.staffOrgId || "",
@@ -146,7 +146,7 @@ export function StaffFormDialog({
     } else {
       setSuperiorIds([])
       setInitialSuperiorIds([])
-      setLockedIds([])
+      setRatedIds([])
       setFormData({
         staffOrgId: "",
         name: "",
@@ -174,7 +174,7 @@ export function StaffFormDialog({
         const ids = toSuperiorIds(data.superiors)
         setSuperiorIds(ids)
         setInitialSuperiorIds(ids)
-        setLockedIds(lockedAssessorIds(data.superiors))
+        setRatedIds(ratedAssessorIds(data.superiors))
       })
       .catch((err) => console.error("Failed to load assessors:", err))
       .finally(() => { if (!cancelled) setAssessorsLoading(false) })
@@ -473,7 +473,7 @@ export function StaffFormDialog({
                 options={assessorOptions}
                 value={superiorIds}
                 onChange={setSuperiorIds}
-                lockedIds={lockedIds}
+                ratedIds={ratedIds}
                 excludeId={editingStaff?.id}
                 disabled={assessorsLoading}
               />

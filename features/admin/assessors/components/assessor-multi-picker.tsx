@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react"
-import { IconLock, IconX } from "@tabler/icons-react"
+import { IconHistory, IconX } from "@tabler/icons-react"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -22,8 +22,13 @@ interface AssessorMultiPickerProps {
   options: AssessorOption[]
   value: string[]
   onChange: (ids: string[]) => void
-  /** Assessors who already rated this staff member: shown with a lock, can't be removed. */
-  lockedIds?: string[]
+  /**
+   * Assessors who already rated this staff member. They can be removed, but
+   * that ends their mapping (Tukar Penilai) instead of deleting it: their
+   * scores stay in past reports. Marked with a history icon, and a note
+   * names the ones about to be ended.
+   */
+  ratedIds?: string[]
   /** The staff member being assessed — never offered as their own superior. */
   excludeId?: string
   disabled?: boolean
@@ -48,7 +53,7 @@ export function AssessorMultiPicker({
   options,
   value,
   onChange,
-  lockedIds = [],
+  ratedIds = [],
   excludeId,
   disabled,
   id,
@@ -63,16 +68,18 @@ export function AssessorMultiPicker({
       .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "")),
     [options, excludeId],
   )
-  const locked = new Set(lockedIds)
+  const rated = new Set(ratedIds)
 
   const toggle = (optionId: string) => {
     if (value.includes(optionId)) {
-      if (locked.has(optionId)) return
       onChange(value.filter((v) => v !== optionId))
     } else {
       onChange([...value, optionId])
     }
   }
+
+  // Rated Penilai the admin has just taken out: saving ends them (Tukar Penilai).
+  const toEnd = ratedIds.filter((id) => !value.includes(id))
 
   const label = (o: AssessorOption | undefined, fallbackId: string) =>
     o ? (o.staffOrgId ? `${o.name} (${o.staffOrgId})` : o.name) : fallbackId
@@ -82,17 +89,17 @@ export function AssessorMultiPicker({
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {value.map((v) => {
-            const isLocked = locked.has(v)
+            const hasRated = rated.has(v)
             return (
               <Badge
                 key={v}
                 variant="secondary"
                 className="max-w-full gap-1 py-1 pl-2 pr-1 font-normal"
-                title={isLocked ? t("lockedHint") : undefined}
+                title={hasRated ? t("ratedHint") : undefined}
               >
-                {isLocked && <IconLock className="size-3 shrink-0" />}
+                {hasRated && <IconHistory className="size-3 shrink-0" />}
                 <span className="truncate">{label(byId.get(v), v)}</span>
-                {!isLocked && !disabled && (
+                {!disabled && (
                   <button
                     type="button"
                     className="rounded-full p-0.5 hover:bg-muted-foreground/20"
@@ -138,7 +145,6 @@ export function AssessorMultiPicker({
                       // Search matches name, staff no. and detail (unit/position).
                       value={`${o.name} ${o.staffOrgId ?? ""} ${o.detail ?? ""} ${o.id}`}
                       onSelect={() => toggle(o.id)}
-                      disabled={selected && locked.has(o.id)}
                     >
                       <CheckIcon className={cn("mr-2 h-4 w-4 shrink-0", selected ? "opacity-100" : "opacity-0")} />
                       <div className="min-w-0">
@@ -153,8 +159,10 @@ export function AssessorMultiPicker({
           </Command>
         </PopoverContent>
       </Popover>
-      {lockedIds.some((l) => value.includes(l)) && (
-        <p className="text-xs text-muted-foreground">{t("lockedHint")}</p>
+      {toEnd.length > 0 && (
+        <p className="text-xs text-amber-700 dark:text-amber-400">
+          {t("endNote", { names: toEnd.map((id) => label(byId.get(id), id)).join(", ") })}
+        </p>
       )}
     </div>
   )

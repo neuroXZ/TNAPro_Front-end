@@ -129,7 +129,7 @@ export default function AdminIdpDownloadPage() {
     try {
       setIsLoading(true)
       const [staffData, assessmentsData, unitsData, competenciesData] = await Promise.all([
-        staffAPI.getAll(),
+        staffAPI.getAllWithInactive(),
         assessmentAPI.getAll(),
         unitAPI.getAll(),
         competencyAPI.getAll(),

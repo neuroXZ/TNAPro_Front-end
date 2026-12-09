@@ -76,6 +76,8 @@ export function LoginForm({
       // backend deliberately doesn't say which, so neither do we.
       const status = error instanceof LoginError ? error.status : undefined;
       if (status === 401) toast.error(t('invalidCredentials'));
+      // Deactivated staff (Nyahaktif): said only after the password checked out.
+      else if (status === 403) toast.error(t('accountInactive'));
       else if (status === 429) toast.error(t('tooManyAttempts'));
       else if (error instanceof LoginError && status === undefined) toast.error(t('cannotConnect'));
       else toast.error(t('loginFailed'));

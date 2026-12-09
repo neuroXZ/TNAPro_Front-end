@@ -1,7 +1,7 @@
 // Org-structure / HR master data — plain CRUD resources (assessor has two extras).
 import { createCrudApi } from './crud-factory';
 import { api } from './client';
-import { invalidateApiCache } from './cache';
+import { cachedGet, invalidateApiCache } from './cache';
 
 export const adminAPI = createCrudApi('/admin');
 export const positionAPI = createCrudApi('/position');
@@ -16,6 +16,11 @@ export const gradeAPI = createCrudApi('/grade');
 export const levelAPI = createCrudApi('/level');
 export const assessorAPI = {
   ...createCrudApi('/assessor'),
+
+  // getAll() is ACTIVE mappings only ("who rates whom now"). Pages that match
+  // past results to their ratee use this instead: a Penilai replaced through
+  // Tukar Penilai keeps their row (endedAt set) and the results point at it.
+  getAllWithEnded: () => cachedGet('/assessor?includeEnded=true'),
 
   // Every assessor row of one staff member, with how many results each has.
   getForStaff: async (staffId: string) => {

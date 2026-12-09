@@ -17,6 +17,12 @@ export function useSaveSuperiors() {
   return useCallback(
     async (staffId: string, assessorIds: string[], opts: { quiet?: boolean } = {}): Promise<SetSuperiorsResult> => {
       const result: SetSuperiorsResult = await assessorAPI.setSuperiors(staffId, assessorIds)
+      // Tukar Penilai: a removed Penilai who had already rated is ended, not deleted.
+      const ended = result.ended ?? []
+      if (ended.length > 0) {
+        const names = ended.map((r) => r.assessor?.name ?? "—").join(", ")
+        toast.info(t("endedToast", { names }), { duration: 10000 })
+      }
       if (result.kept.length > 0) {
         const names = result.kept.map((r) => r.assessor?.name ?? "—").join(", ")
         toast.warning(t("keptWarning", { names }), { duration: 10000 })
@@ -35,5 +41,6 @@ export function assessorErrorMessage(err: unknown, t: (key: string) => string): 
   const code = (err as { response?: { data?: { error?: string } } })?.response?.data?.error
   if (code === "ASSESSOR_HAS_RESULTS") return t("errorHasResults")
   if (code === "ASSESSOR_DUPLICATE") return t("errorDuplicate")
+  if (code === "ASSESSOR_ENDED") return t("errorEnded")
   return code || t("errorSave")
 }

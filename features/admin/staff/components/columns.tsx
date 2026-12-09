@@ -4,7 +4,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
-import { IconEdit, IconTrash, IconArrowUp, IconArrowDown, IconArrowsSort } from "@tabler/icons-react"
+import { IconEdit, IconTrash, IconArrowUp, IconArrowDown, IconArrowsSort, IconUserCheck } from "@tabler/icons-react"
 import { useTranslations } from "next-intl"
 
 export interface Staff {
@@ -18,6 +18,8 @@ export interface Staff {
   unitId?: string
   supervisorId?: string
   gred?: string
+  /** Deactivated ("Nyahaktif"); null/absent = active. */
+  inactiveAt?: string | null
   position?: {
     name: string
   }
@@ -42,6 +44,7 @@ const getAvatarImage = (staff: Staff) => {
 interface ColumnActions {
   onEdit: (staff: Staff) => void
   onDelete: (staff: Staff) => void
+  onReactivate?: (staff: Staff) => void
 }
 
 export const getColumns = (
@@ -105,10 +108,17 @@ export const getColumns = (
             className="size-12 rounded-full object-cover"
           />
           <div className="flex flex-col gap-1">
-            <span className="font-medium">{staff.name}</span>
-            <Badge className="w-fit text-xs">
-              {staff.staffOrgId}
-            </Badge>
+            <span className={staff.inactiveAt ? "font-medium text-muted-foreground" : "font-medium"}>{staff.name}</span>
+            <div className="flex flex-wrap items-center gap-1">
+              <Badge className="w-fit text-xs">
+                {staff.staffOrgId}
+              </Badge>
+              {staff.inactiveAt && (
+                <Badge variant="outline" className="w-fit text-xs text-muted-foreground">
+                  {t('inactiveBadge')}
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
       )
@@ -153,6 +163,20 @@ export const getColumns = (
           >
             <IconEdit className="size-4" />
           </Button>
+          {staff.inactiveAt && actions.onReactivate && (
+            <Button
+              variant="ghost"
+              size="sm"
+              title={t('reactivate')}
+              aria-label={t('reactivate')}
+              onClick={(e) => {
+                e.stopPropagation()
+                actions.onReactivate?.(staff)
+              }}
+            >
+              <IconUserCheck className="size-4" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"

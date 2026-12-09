@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useTranslations } from "next-intl"
+import { useFormatter, useTranslations } from "next-intl"
 import { toast } from "sonner"
 import {
   Dialog,
@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { assessorAPI } from "@/lib/api"
 import { AssessorMultiPicker } from "./assessor-multi-picker"
 import { useSaveSuperiors, assessorErrorMessage } from "../use-save-superiors"
-import { lockedAssessorIds, superiorIds, type AssessorOption, type StaffAssessors } from "../types"
+import { ratedAssessorIds, superiorIds, type AssessorOption, type StaffAssessorRow, type StaffAssessors } from "../types"
 
 export interface DialogStaff {
   id: string
@@ -44,8 +44,10 @@ export function StaffAssessorDialog({ open, onOpenChange, staff, options, onSave
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [value, setValue] = useState<string[]>([])
-  const [locked, setLocked] = useState<string[]>([])
+  const [rated, setRated] = useState<string[]>([])
+  const [former, setFormer] = useState<StaffAssessorRow[]>([])
   const [hasSelf, setHasSelf] = useState(true)
+  const format = useFormatter()
 
   useEffect(() => {
     if (!open || !staff) return
@@ -55,7 +57,8 @@ export function StaffAssessorDialog({ open, onOpenChange, staff, options, onSave
       .then((data: StaffAssessors) => {
         if (cancelled) return
         setValue(superiorIds(data.superiors))
-        setLocked(lockedAssessorIds(data.superiors))
+        setRated(ratedAssessorIds(data.superiors))
+        setFormer(data.endedSuperiors ?? [])
         setHasSelf(data.hasSelf)
       })
       .catch((err) => toast.error(assessorErrorMessage(err, tp)))
@@ -100,9 +103,24 @@ export function StaffAssessorDialog({ open, onOpenChange, staff, options, onSave
               options={options}
               value={value}
               onChange={setValue}
-              lockedIds={locked}
+              ratedIds={rated}
               excludeId={staff?.id}
             />
+          )}
+          {!loading && former.length > 0 && (
+            <div className="rounded-md border bg-muted/40 px-3 py-2">
+              <p className="text-xs font-medium text-muted-foreground">{tp("formerTitle")}</p>
+              <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                {former.map((r) => (
+                  <li key={r.id}>
+                    {tp("formerItem", {
+                      name: `${r.assessor?.name ?? "—"}${r.assessor?.staffOrgId ? ` (${r.assessor.staffOrgId})` : ""}`,
+                      date: r.endedAt ? format.dateTime(new Date(r.endedAt), { dateStyle: "medium" }) : "—",
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {!loading && supervisor && !value.includes(supervisor.id) && (
             <Button

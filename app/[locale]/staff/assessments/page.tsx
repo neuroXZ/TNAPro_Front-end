@@ -86,7 +86,7 @@ function MyAssessmentsContent() {
       const [allAssessments, allResults, allAssessors] = await Promise.all([
         assessmentAPI.getAll(),
         assessmentResultAPI.getAll(),
-        assessorAPI.getAll(),
+        assessorAPI.getAllWithEnded(),
       ])
 
       // Fetch position competencies only if positionId exists

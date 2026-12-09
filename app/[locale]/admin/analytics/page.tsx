@@ -389,8 +389,8 @@ export default function AdminAnalytics() {
     try {
       const [assessmentsData, staffData, assessorsData] = await Promise.all([
         assessmentAPI.getAll(),
-        staffAPI.getAll(),
-        assessorAPI.getAll(),
+        staffAPI.getAllWithInactive(),
+        assessorAPI.getAllWithEnded(),
       ]);
 
       const sortedAssessments = sortAssessmentsByLatest(assessmentsData);

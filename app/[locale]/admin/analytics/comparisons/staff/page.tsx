@@ -114,7 +114,7 @@ export default function StaffComparisonPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([assessmentAPI.getAll(), staffAPI.getAll()])
+    Promise.all([assessmentAPI.getAll(), staffAPI.getAllWithInactive()])
       .then(([a, s]) => {
         setAssessments(a || []);
         setStaffList(s || []);

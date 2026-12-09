@@ -5,20 +5,28 @@ export interface StaffAssessorRow {
   type: "self" | "superior" | "peer" | null
   assessorId: string | null
   assessor: { id: string; name: string | null; staffOrgId: string | null } | null
-  /** Results already given through this row. > 0 means it can't be removed. */
+  /** Results already given through this row. > 0: removing it ends it (Tukar Penilai) instead of deleting it. */
   resultCount: number
+  /** When this Penilai was replaced; null = active. Absent from backends before Part C. */
+  endedAt?: string | null
 }
 
 export interface StaffAssessors {
   staffId: string
   hasSelf: boolean
+  /** Active rows only. */
   superiors: StaffAssessorRow[]
   peers: StaffAssessorRow[]
+  /** Former Penilai (ended by Tukar Penilai), newest first. */
+  endedSuperiors?: StaffAssessorRow[]
 }
 
 export interface SetSuperiorsResult extends StaffAssessors {
   added: number
   removed: number
+  /** Penilai removed here who had already rated: ended, their scores kept. */
+  ended?: StaffAssessorRow[]
+  /** Pre-Part-C backends: rows kept active because they had results. */
   kept: StaffAssessorRow[]
   selfCreated: boolean
 }
@@ -32,8 +40,8 @@ export interface AssessorOption {
   detail?: string | null
 }
 
-/** Ids of superiors in `rows` who already rated (cannot be removed). */
-export function lockedAssessorIds(rows: StaffAssessorRow[]): string[] {
+/** Ids of superiors in `rows` who already rated: removing one ends it rather than deleting it. */
+export function ratedAssessorIds(rows: StaffAssessorRow[]): string[] {
   return rows.filter((r) => r.resultCount > 0 && r.assessorId).map((r) => r.assessorId as string)
 }
 

@@ -71,6 +71,8 @@ interface StaffSubmissionStatus {
   isSubmitted: boolean;
   submissionDate: string | null;
   startedDate: string | null;
+  /** Set when this Penilai was replaced (Tukar Penilai) after rating in this cycle. */
+  endedAt?: string | null;
 }
 
 interface TypeSummary {
@@ -433,7 +435,14 @@ export default function SubmissionTrackingPage() {
                                       ? t("startedOn", { date: formatDate(s.startedDate) })
                                       : "—"}
                                 </TableCell>
-                                <TableCell className="text-muted-foreground min-w-[160px]">{s.assessorName || "N/A"}</TableCell>
+                                <TableCell className="text-muted-foreground min-w-[160px]">
+                                  {s.assessorName || "N/A"}
+                                  {s.endedAt && (
+                                    <Badge variant="outline" className="ml-1.5 align-middle text-[10px] font-normal" title={t("replacedHint")}>
+                                      {t("replacedBadge")}
+                                    </Badge>
+                                  )}
+                                </TableCell>
                                 <TableCell className="text-muted-foreground min-w-[180px]">{s.unitName || "—"}</TableCell>
                               </TableRow>
                             );

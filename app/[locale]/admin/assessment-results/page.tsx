@@ -81,7 +81,7 @@ export default function AssessmentResultsPage() {
         assessmentAPI.getAll(),
         positionAPI.getAll(),
         competencyAPI.getAll(),
-        assessorAPI.getAll(),
+        assessorAPI.getAllWithEnded(),
         levelAPI.getAll(),
       ])
       setResults(resultsData)
