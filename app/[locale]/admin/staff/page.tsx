@@ -54,7 +54,7 @@ import {
 } from "@/components/ui/popover"
 import { IconSearch, IconFilter } from "@tabler/icons-react"
 import { toast } from "sonner"
-import { deleteEach, shortNameList } from "@/lib/delete-guard"
+import { deleteEach, shortNameList, apiErrorBody } from "@/lib/delete-guard"
 import { useSaveSuperiors, assessorErrorMessage } from "@/features/admin/assessors/use-save-superiors"
 import { Staff, getColumns, GRED_COLUMN_ID } from "@/features/admin/staff/components/columns"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
@@ -258,7 +258,10 @@ export default function StaffManagementPage() {
       fetchStaff()
     } catch (error) {
       console.error(error)
-      toast.error(t('reactivateError'))
+      // Deactivating freed their licence seat; 409 LICENSE_FULL when none is free now.
+      const body = apiErrorBody(error)
+      if (body.error === 'LICENSE_FULL') toast.error(t('reactivateLicenseFull', { limit: body.details?.limit ?? 0 }), { duration: 12000 })
+      else toast.error(t('reactivateError'))
     }
   }
 

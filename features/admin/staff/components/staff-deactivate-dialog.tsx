@@ -65,6 +65,7 @@ export function StaffDeactivateDialog({ open, onOpenChange, targets, onConfirm }
                 <li>{t("deactivatePointLogin")}</li>
                 <li>{t("deactivatePointLists")}</li>
                 <li>{t("deactivatePointPenilai")}</li>
+                <li>{t("deactivatePointLicence")}</li>
                 <li>{t("deactivatePointReports")}</li>
               </ul>
             </div>
