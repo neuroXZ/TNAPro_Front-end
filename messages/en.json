@@ -612,6 +612,7 @@
     "saveError": "Failed to save indicators",
     "loadError": "Failed to load the competency dictionary.",
     "viewIndicators": "View indicators",
+    "viewDescription": "View the description of {name}",
     "referenceShort": "Reference only. Rate using the level scale in the assessment form.",
     "detailsSection": "Competency details",
     "indicatorsLoadError": "Existing indicators could not be loaded, so they will be left unchanged when you save.",

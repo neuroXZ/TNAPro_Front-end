@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { IconEdit, IconTrash, IconArrowUp, IconArrowDown, IconArrowsSort } from "@tabler/icons-react"
 import { useTranslations } from "next-intl"
+import { CompetencyInfo } from "@/features/competency-dictionary/competency-info"
 
 export interface Competency {
   id: string
@@ -109,11 +110,14 @@ export const getColumns = (
     cell: ({ row }) => {
       const description = row.original.description
       if (!description) return <span className="text-muted-foreground">-</span>
-      const words = description.split(" ")
+      const words = description.trim().split(/\s+/)
       const truncated = words.slice(0, 5).join(" ")
       return (
-        <span className="text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
           {truncated}{words.length > 5 ? "..." : ""}
+          {words.length > 5 && (
+            <CompetencyInfo name={row.original.name} description={description} />
+          )}
         </span>
       )
     },

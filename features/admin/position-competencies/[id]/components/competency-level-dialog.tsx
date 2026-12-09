@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { levelAPI } from "@/lib/api"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
+import { FormattedDescription } from "@/features/competency-dictionary/formatted-description"
 
 interface Competency {
   id: string
@@ -119,9 +120,7 @@ export function CompetencyLevelDialog({
                 {competency.name}
               </div>
               {competency.description && (
-                <p className="text-xs text-muted-foreground">
-                  {competency.description}
-                </p>
+                <FormattedDescription text={competency.description} className="text-xs text-muted-foreground max-h-40 overflow-y-auto" />
               )}
             </div>
             {notice && (

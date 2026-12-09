@@ -612,6 +612,7 @@
     "saveError": "Gagal menyimpan indikator",
     "loadError": "Gagal memuatkan kamus kompetensi.",
     "viewIndicators": "Lihat indikator",
+    "viewDescription": "Lihat keterangan {name}",
     "referenceShort": "Rujukan sahaja. Beri penilaian menggunakan skala tahap dalam borang penilaian.",
     "detailsSection": "Maklumat kompetensi",
     "indicatorsLoadError": "Indikator sedia ada gagal dimuatkan, jadi ia tidak akan diubah semasa anda simpan.",

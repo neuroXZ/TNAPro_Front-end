@@ -5,6 +5,7 @@ import { IconTarget } from "@tabler/icons-react"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { buildLevelRows, type DictionaryCompetency, type GlobalLevel } from "./types"
+import { FormattedDescription } from "./formatted-description"
 
 interface CompetencyDictionaryViewProps {
   competency: DictionaryCompetency
@@ -67,7 +68,7 @@ export function CompetencyDictionaryView({
             {t("definition")}
           </h3>
           {competency.description ? (
-            <p className="text-sm leading-relaxed whitespace-pre-line">{competency.description}</p>
+            <FormattedDescription text={competency.description} className="text-sm leading-relaxed" />
           ) : (
             <p className="text-sm italic text-muted-foreground">{t("noDefinition")}</p>
           )}

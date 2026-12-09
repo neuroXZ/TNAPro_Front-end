@@ -31,6 +31,7 @@ import {
   IconInfoCircle
 } from "@tabler/icons-react"
 import { CompetencyIndicatorsButton } from "@/features/competency-dictionary/competency-indicators-button"
+import { CompetencyInfo } from "@/features/competency-dictionary/competency-info"
 import { useTranslations } from "next-intl"
 import { Textarea } from "@/components/ui/textarea"
 import { FeatureRoute } from "@/components/route/feature-route"
@@ -45,6 +46,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { AppDate } from "@/components/app-date"
 import { SubmitConfirmDialog } from "@/components/assessment/submit-confirm-dialog"
+import { FormattedDescription } from "@/features/competency-dictionary/formatted-description"
 
 interface Assessment {
   id: string
@@ -825,12 +827,10 @@ function CompetencyAssessmentTable({
                           <tr key={pc.id} className="border-t hover:bg-muted/50">
                             <td className="px-3 py-3 text-sm text-center">{index + 1}</td>
                             <td className="px-3 py-3">
-                              <div className="font-medium text-sm">{pc.competency?.name}</div>
-                              {pc.competency?.description && (
-                                <div className="text-xs text-muted-foreground mt-1">
-                                  {pc.competency.description}
-                                </div>
-                              )}
+                              <div className="flex items-start gap-1">
+                                <span className="font-medium text-sm">{pc.competency?.name}</span>
+                                <CompetencyInfo name={pc.competency?.name} description={pc.competency?.description} />
+                              </div>
                               <CompetencyIndicatorsButton
                                 competencyId={pc.competency?.id}
                                 competencyName={pc.competency?.name}
@@ -916,9 +916,7 @@ function CompetencyAssessmentTable({
                                   {pc.competency?.description && (
                                     <div>
                                       <h4 className="font-medium text-sm mb-2">{t('descriptionLabel')}</h4>
-                                      <p className="text-sm text-muted-foreground">
-                                        {pc.competency.description}
-                                      </p>
+                                      <FormattedDescription text={pc.competency.description} className="text-sm text-muted-foreground max-h-[40vh] overflow-y-auto" />
                                     </div>
                                   )}
                                   <div>

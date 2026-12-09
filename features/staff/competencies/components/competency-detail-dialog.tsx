@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CompetencyDictionaryView } from "@/features/competency-dictionary/competency-dictionary-view"
 import { useCompetencyDictionary } from "@/features/competency-dictionary/use-competency-dictionary"
 import { useTranslations } from "next-intl"
+import { FormattedDescription } from "@/features/competency-dictionary/formatted-description"
 
 interface PositionCompetency {
   id: string
@@ -93,9 +94,7 @@ export function CompetencyDetailDialog({
             {competency.competency.description && (
               <div>
                 <h4 className="text-sm font-medium text-muted-foreground mb-2">{t("detailDescriptionLabel")}</h4>
-                <p className="text-sm leading-relaxed">
-                  {competency.competency.description}
-                </p>
+                <FormattedDescription text={competency.competency.description} className="text-sm leading-relaxed max-h-[50vh] overflow-y-auto" />
               </div>
             )}
           </div>
