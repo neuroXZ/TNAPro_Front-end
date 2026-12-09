@@ -66,11 +66,11 @@ export function MobileBottomNav({ className }: MobileBottomNavProps) {
         hasDropdown: assessmentDropdownItems.length > 1,
         dropdownItems: assessmentDropdownItems,
       },
-      {
+      ...(settings.hideTrainingFromStaff ? [] : [{
         title: t('training'),
         url: "/staff/training",
         icon: IconSchool,
-      },
+      }]),
       ...(settings.hideIdpFromStaff ? [] : [{
         title: t('idp'),
         url: "/staff/idp",
@@ -82,7 +82,7 @@ export function MobileBottomNav({ className }: MobileBottomNavProps) {
         icon: IconCertificate,
       },
     ]
-  }, [t, featureFlags.superiorOnlyAssessment, settings.hideIdpFromStaff])
+  }, [t, featureFlags.superiorOnlyAssessment, settings.hideIdpFromStaff, settings.hideTrainingFromStaff])
 
   // Get user avatar image
   const getAvatarImage = () => {

@@ -12,6 +12,7 @@ import { IconUsers, IconClipboardCheck, IconAlertCircle, IconCheck, IconFileText
 import { useTranslations } from "next-intl"
 import { useSettings } from "@/hooks/use-settings"
 import { AppDate } from "@/components/app-date"
+import { usePositionGred } from "@/lib/position-gred"
 
 interface Assessment {
   id: string
@@ -27,6 +28,7 @@ interface Subordinate {
   name: string
   email: string
   staffOrgId: string
+  gred?: string | null
   position?: {
     id: string
     name: string
@@ -38,6 +40,7 @@ interface Subordinate {
 export default function SuperiorAssessmentsPage() {
   const router = useRouter()
   const t = useTranslations('StaffSuperiorAssessmentsPage')
+  const positionGred = usePositionGred()
   const { settings } = useSettings()
   const [assessments, setAssessments] = useState<Assessment[]>([])
   const [subordinates, setSubordinates] = useState<Subordinate[]>([])
@@ -139,6 +142,7 @@ export default function SuperiorAssessmentsPage() {
             name: staff.name,
             email: staff.email,
             staffOrgId: staff.staffOrgId,
+            gred: staff.gred ?? null,
             position: staff.position,
             unitId: staff.unitId ?? null,
             assessorId: assessor?.id || '',
@@ -399,7 +403,7 @@ export default function SuperiorAssessmentsPage() {
                               <div className="text-left min-w-0">
                                 <div className="font-semibold">{subordinate.name}</div>
                                 <div className="text-xs text-muted-foreground">
-                                  {subordinate.staffOrgId} • {subordinate.position?.name || 'No Position'}
+                                  {subordinate.staffOrgId} • {positionGred(subordinate.position?.name, subordinate.gred, t('noPosition'))}
                                 </div>
                               </div>
                               {withinPeriod && !isCompleted && (

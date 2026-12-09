@@ -45,11 +45,15 @@ export function StaffSidebar({ ...props }: React.ComponentProps<typeof Sidebar>)
       { title: t('selfAssessment'), url: "/staff/assessments", icon: IconClipboardCheck },
     ]),
     { title: t('superiorAssessment'), url: "/staff/superior-assessments", icon: IconUserCheck },
-    { title: t('myCompetencies'), url: "/staff/competencies", icon: IconCertificate },
+    ...(settings.hideCompetenciesFromStaff ? [] : [
+      { title: t('myCompetencies'), url: "/staff/competencies", icon: IconCertificate },
+    ]),
     ...(settings.hideIdpFromStaff ? [] : [
       { title: t('myIdp'), url: "/staff/idp", icon: IconFileText },
     ]),
-    { title: t('myTraining'), url: "/staff/training", icon: IconSchool },
+    ...(settings.hideTrainingFromStaff ? [] : [
+      { title: t('myTraining'), url: "/staff/training", icon: IconSchool },
+    ]),
   ]
 
   // Fetch logo from settings on component mount

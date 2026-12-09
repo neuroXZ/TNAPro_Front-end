@@ -13,11 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { IconUser, IconMail, IconBriefcase, IconBuilding, IconEdit, IconUsers, IconLock } from "@tabler/icons-react"
+import { IconUser, IconMail, IconBriefcase, IconBuilding, IconEdit, IconUsers, IconLock, IconAward } from "@tabler/icons-react"
 import { authAPI, staffAPI, assessorAPI } from "@/lib/api"
 import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 
 interface ProfileData {
   id: string
@@ -26,6 +27,7 @@ interface ProfileData {
   staffOrgId: string
   gender: string
   image?: string
+  gred?: string | null
   position?: {
     id: string
     name: string
@@ -39,22 +41,27 @@ interface ProfileData {
   superiorAssessors?: Array<{
     id: string
     name: string
+    gred?: string | null
     position?: { name: string }
   }>
   reportsTo?: {
     id: string
     name: string
+    gred?: string | null
     position?: { name: string }
   } | null
   subordinates?: Array<{
     id: string
     name: string
+    gred?: string | null
     position?: { name: string }
   }>
 }
 
 export default function MyProfile() {
   const t = useTranslations('StaffProfilePage')
+  const tCommon = useTranslations('Common')
+  const positionGred = usePositionGred()
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isEditing, setIsEditing] = useState(false)
@@ -125,6 +132,7 @@ export default function MyProfile() {
               return subordinateStaff ? {
                 id: subordinateStaff.id,
                 name: subordinateStaff.name,
+                gred: subordinateStaff.gred,
                 position: subordinateStaff.position
               } : null
             })
@@ -135,7 +143,7 @@ export default function MyProfile() {
             .filter((a: any) => a.staffId === userData.id && a.type === 'superior' && a.assessorId)
             .map((a: any) => allStaff.find((s: any) => s.id === a.assessorId))
             .filter((s: any, i: number, list: any[]) => s && list.findIndex((o: any) => o?.id === s.id) === i)
-            .map((s: any) => ({ id: s.id, name: s.name, position: s.position }))
+            .map((s: any) => ({ id: s.id, name: s.name, gred: s.gred, position: s.position }))
 
           // The reporting line, only when it is not one of the assessors
           const supervisor = staffWithRelations?.supervisor
@@ -143,6 +151,7 @@ export default function MyProfile() {
             ? {
                 id: supervisor.id,
                 name: supervisor.name,
+                gred: allStaff.find((s: any) => s.id === supervisor.id)?.gred,
                 position: allStaff.find((s: any) => s.id === supervisor.id)?.position,
               }
             : null
@@ -150,6 +159,7 @@ export default function MyProfile() {
           if (staffWithRelations) {
             const enrichedProfile = {
               ...fullProfile,
+              gred: staffWithRelations.gred,
               position: staffWithRelations.position,
               unit: staffWithRelations.unit,
               superiorAssessors,
@@ -411,11 +421,22 @@ export default function MyProfile() {
                   <Input
                     id="position"
                     value={profile?.position?.name || "-"}
+                    title={profile?.position?.name || undefined}
                     disabled
                     readOnly
                   />
                 </div>
               </div>
+
+              {profile?.gred?.trim() && (
+                <div className="grid gap-2">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="gred">{tCommon('gradeWord')}</Label>
+                    <IconAward className="size-4 text-muted-foreground" />
+                    <Input id="gred" value={profile.gred} disabled readOnly />
+                  </div>
+                </div>
+              )}
 
               <div className="grid gap-2">
                 <div className="flex items-center gap-2">
@@ -586,7 +607,7 @@ export default function MyProfile() {
                       <p className="text-xs text-muted-foreground">{role}</p>
                     </div>
                   </div>
-                  <span className="text-muted-foreground text-right">{person.position?.name || '-'}</span>
+                  <span className="text-muted-foreground text-right">{positionGred(person.position?.name, person.gred, '-')}</span>
                 </div>
               ))}
             </div>
@@ -613,7 +634,7 @@ export default function MyProfile() {
                 >
                   <span className="font-medium">{sub.name}</span>
                   <span className="text-muted-foreground">
-                    {sub.position?.name || '-'}
+                    {positionGred(sub.position?.name, sub.gred, '-')}
                   </span>
                 </div>
               ))}

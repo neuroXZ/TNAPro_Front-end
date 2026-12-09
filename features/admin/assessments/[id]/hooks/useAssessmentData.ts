@@ -196,6 +196,7 @@ export function useAssessmentData(assessmentId: string) {
           orgId: staffMember.orgId,
           positionId: staffMember.positionId,
           positionName: position?.name || t("noPosition"),
+          gred: staffMember.gred ?? null,
           hasResults,
           superior,
         }

@@ -63,12 +63,14 @@ import {
 import { format } from "date-fns";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { usePositionGred } from "@/lib/position-gred";
 import { AppDate } from "@/components/app-date"
 
 interface Staff {
   id: string;
   name: string;
   staffOrgId: string;
+  gred?: string | null;
   unitId?: string;
   unit?: {
     id: string;
@@ -124,12 +126,14 @@ interface IdpResult {
   staffId: string;
   staffName: string;
   positionName: string;
+  gred?: string | null;
   competencyAnalysis: CompetencyAnalysis[];
   generatedAt: string;
 }
 
 export default function AdminIdpPage() {
   const t = useTranslations('AdminIdpPage');
+  const positionGred = usePositionGred();
   const { flags: featureFlags } = useFeatureFlags();
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [filteredStaffList, setFilteredStaffList] = useState<Staff[]>([]);
@@ -492,7 +496,7 @@ export default function AdminIdpPage() {
                             (s) => s.id === selectedStaff,
                           );
                           return staff
-                            ? `${staff.name} (${staff.staffOrgId}) - ${staff.position?.name || t('noPosition')}`
+                            ? `${staff.name} (${staff.staffOrgId}) - ${positionGred(staff.position?.name, staff.gred, t('noPosition'))}`
                             : t('selectStaffMember');
                         })()}
                       </span>
@@ -511,7 +515,7 @@ export default function AdminIdpPage() {
                         {filteredStaffList.map((staff) => (
                           <CommandItem
                             key={staff.id}
-                            value={`${staff.name} ${staff.staffOrgId} ${staff.position?.name || ""}`}
+                            value={`${staff.name} ${staff.staffOrgId} ${positionGred(staff.position?.name, staff.gred)}`}
                             onSelect={() => {
                               setSelectedStaff(staff.id);
                               setOpenStaffCombobox(false);
@@ -527,7 +531,7 @@ export default function AdminIdpPage() {
                             />
                             <span className="truncate">
                               {staff.name} ({staff.staffOrgId}) -{" "}
-                              {staff.position?.name || t('noPosition')}
+                              {positionGred(staff.position?.name, staff.gred, t('noPosition'))}
                             </span>
                           </CommandItem>
                         ))}
@@ -600,7 +604,7 @@ export default function AdminIdpPage() {
                     {idpResult.staffName}
                   </CardTitle>
                   <CardDescription className="mt-1">
-                    {idpResult.positionName}
+                    {positionGred(idpResult.positionName, idpResult.gred)}
                   </CardDescription>
                 </div>
                 <Badge variant="outline">

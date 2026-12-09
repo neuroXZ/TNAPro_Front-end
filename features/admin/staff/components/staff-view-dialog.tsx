@@ -8,6 +8,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { Staff } from "./columns"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 
 interface StaffViewDialogProps {
   open: boolean
@@ -22,6 +23,7 @@ export function StaffViewDialog({
 }: StaffViewDialogProps) {
   const t = useTranslations('AdminStaffPage')
   const tc = useTranslations('Common')
+  const positionGred = usePositionGred()
 
   if (!staff) return null
 
@@ -67,7 +69,7 @@ export function StaffViewDialog({
           <div className="grid gap-2">
             <Label className="text-muted-foreground">{t('fieldPosition')}</Label>
             <p className="text-sm font-medium">
-              {staff.position?.name || "-"}
+              {positionGred(staff.position?.name, staff.gred, "-")}
             </p>
           </div>
           <div className="grid gap-2">

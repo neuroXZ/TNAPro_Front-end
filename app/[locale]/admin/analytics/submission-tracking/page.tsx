@@ -45,6 +45,7 @@ import {
   IconBell,
 } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
+import { usePositionGred } from "@/lib/position-gred";
 import { useFormatDate } from "@/lib/date-format"
 import { SendReminderDialog } from "@/features/admin/analytics/submission-tracking/components/send-reminder-dialog";
 
@@ -60,6 +61,7 @@ interface StaffSubmissionStatus {
   staffName: string | null;
   staffOrgId: string | null;
   positionName: string | null;
+  gred?: string | null;
   unitName: string | null;
   /** Assessor row id (one expected submission); what the reminder button sends. */
   assessorId: string;
@@ -98,6 +100,7 @@ const STATUS_ORDER: SubmissionState[] = ["SUBMITTED", "DRAFT", "NOT_STARTED"];
 
 export default function SubmissionTrackingPage() {
   const t = useTranslations("AdminAnalyticsSubmissionTrackingPage");
+  const positionGred = usePositionGred();
   const fmtDate = useFormatDate()
 
   const [assessments, setAssessments] = useState<Assessment[]>([]);
@@ -414,7 +417,7 @@ export default function SubmissionTrackingPage() {
                                 <TableCell className="min-w-[200px]">
                                   <div className="font-medium">{s.staffName || "N/A"}</div>
                                   <div className="text-xs text-muted-foreground">
-                                    {[s.staffOrgId, s.positionName].filter(Boolean).join(" · ") || "—"}
+                                    {[s.staffOrgId, positionGred(s.positionName, s.gred)].filter(Boolean).join(" · ") || "—"}
                                   </div>
                                 </TableCell>
                                 <TableCell>{typeLabel(s.assessorType)}</TableCell>

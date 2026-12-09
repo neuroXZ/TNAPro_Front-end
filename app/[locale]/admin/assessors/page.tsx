@@ -11,6 +11,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 import { toast } from "sonner"
 import { assessorAPI, staffAPI, unitAPI } from "@/lib/api"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -41,6 +42,7 @@ interface StaffRecord {
   id: string
   name: string
   staffOrgId?: string | null
+  gred?: string | null
   unitId?: string | null
   supervisorId?: string | null
   unit?: { id: string; name: string } | null
@@ -74,13 +76,16 @@ interface StaffRow {
   superiors: { id: string; name: string }[]
   peerCount: number
   hasSelf: boolean
+  /** How many staff this person assesses as superior (0 = not a penilai). */
+  assessesCount: number
 }
 
-type StatusFilter = "all" | "noSuperior" | "hasSuperior" | "noSelf" | "notReportsTo"
+type StatusFilter = "all" | "noSuperior" | "hasSuperior" | "noSelf" | "notReportsTo" | "isAssessor"
 const ALL = "all"
 
 export default function AssessorManagementPage() {
   const t = useTranslations("AdminAssessorsPage")
+  const positionGred = usePositionGred()
   const [staff, setStaff] = useState<StaffRecord[]>([])
   const [assessors, setAssessors] = useState<AssessorRecord[]>([])
   const [units, setUnits] = useState<UnitRecord[]>([])
@@ -129,6 +134,13 @@ export default function AssessorManagementPage() {
       list.push(a)
       byStaff.set(a.staffId, list)
     }
+    const assessesByAssessor = new Map<string, Set<string>>()
+    for (const a of assessors) {
+      if (a.type !== "superior" || !a.assessorId || !a.staffId) continue
+      const set = assessesByAssessor.get(a.assessorId) ?? new Set<string>()
+      set.add(a.staffId)
+      assessesByAssessor.set(a.assessorId, set)
+    }
     return staff.map((s) => {
       const mine = byStaff.get(s.id) ?? []
       const superiors = new Map<string, string>()
@@ -141,14 +153,15 @@ export default function AssessorManagementPage() {
         staffOrgId: s.staffOrgId ?? "",
         unitId: s.unit?.id ?? s.unitId ?? null,
         unitName: s.unit?.name ?? "",
-        positionName: s.position?.name ?? "",
+        positionName: positionGred(s.position?.name, s.gred),
         supervisor: s.supervisor ? { id: s.supervisor.id, name: s.supervisor.name } : null,
         superiors: [...superiors].map(([id, name]) => ({ id, name })),
         peerCount: mine.filter((a) => a.type === "peer").length,
         hasSelf: mine.some((a) => a.type === "self"),
+        assessesCount: assessesByAssessor.get(s.id)?.size ?? 0,
       }
     })
-  }, [staff, assessors])
+  }, [staff, assessors, positionGred])
 
   // A unit filter includes every unit below it (Felcra's tree is deep).
   const unitScope = useMemo(() => {
@@ -173,6 +186,7 @@ export default function AssessorManagementPage() {
 
   const counts = useMemo(() => ({
     total: rows.length,
+    assessors: rows.filter((r) => r.assessesCount > 0).length,
     noSuperior: rows.filter((r) => r.superiors.length === 0).length,
     noSelf: rows.filter((r) => !r.hasSelf).length,
     notReportsTo: rows.filter((r) => r.supervisor && r.superiors.length > 0 && !r.superiors.some((s) => s.id === r.supervisor?.id)).length,
@@ -186,6 +200,7 @@ export default function AssessorManagementPage() {
       if (statusFilter === "noSuperior" && r.superiors.length > 0) return false
       if (statusFilter === "hasSuperior" && r.superiors.length === 0) return false
       if (statusFilter === "noSelf" && r.hasSelf) return false
+      if (statusFilter === "isAssessor" && r.assessesCount === 0) return false
       if (statusFilter === "notReportsTo" && !(r.supervisor && r.superiors.length > 0 && !r.superiors.some((s) => s.id === r.supervisor?.id))) return false
       if (!q) return true
       return r.name.toLowerCase().includes(q)
@@ -200,18 +215,23 @@ export default function AssessorManagementPage() {
       id: s.id,
       name: s.name,
       staffOrgId: s.staffOrgId,
-      detail: [s.position?.name, s.unit?.name].filter(Boolean).join(" · ") || null,
+      detail: [positionGred(s.position?.name, s.gred), s.unit?.name].filter(Boolean).join(" · ") || null,
     })),
-    [staff],
+    [staff, positionGred],
   )
 
   // Only people who actually assess someone are worth offering in "Assessed by".
   const assessorFilterOptions = useMemo(() => {
+    const countById = new Map(rows.map((r) => [r.id, r.assessesCount]))
     const ids = new Set(rows.flatMap((r) => r.superiors.map((s) => s.id)))
     return options
       .filter((o) => ids.has(o.id))
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((o) => ({ value: o.id, label: o.staffOrgId ? `${o.name} (${o.staffOrgId})` : o.name }))
+      .map((o) => {
+        const base = o.staffOrgId ? `${o.name} (${o.staffOrgId})` : o.name
+        const n = countById.get(o.id) ?? 0
+        return { value: o.id, label: n > 0 ? `${base} · ${n}` : base }
+      })
   }, [rows, options])
 
   const unitOptions = useMemo(
@@ -305,6 +325,14 @@ export default function AssessorManagementPage() {
       },
     },
     {
+      id: "assesses",
+      accessorFn: (r) => r.assessesCount,
+      header: sortHeader(t("colAssesses")),
+      cell: ({ row }) => row.original.assessesCount > 0
+        ? <span className="font-medium tabular-nums" title={t("assessesTooltip")}>{row.original.assessesCount}</span>
+        : <span className="text-muted-foreground">—</span>,
+    },
+    {
       id: "reportsTo",
       accessorFn: (r) => r.supervisor?.name ?? "",
       header: sortHeader(t("colReportsTo")),
@@ -366,6 +394,7 @@ export default function AssessorManagementPage() {
 
   const summary: { key: StatusFilter; label: string; value: number; tone: string; show: boolean }[] = [
     { key: "all", label: t("summaryTotal"), value: counts.total, tone: "text-foreground", show: true },
+    { key: "isAssessor", label: t("summaryAssessors"), value: counts.assessors, tone: "text-primary", show: true },
     { key: "noSuperior", label: t("summaryNoAssessor"), value: counts.noSuperior, tone: counts.noSuperior > 0 ? "text-red-600" : "text-green-600", show: true },
     { key: "notReportsTo", label: t("summaryNotReportsTo"), value: counts.notReportsTo, tone: "text-sky-700", show: true },
     { key: "noSelf", label: t("summaryNoSelf"), value: counts.noSelf, tone: "text-amber-600", show: counts.noSelf > 0 },
@@ -381,7 +410,7 @@ export default function AssessorManagementPage() {
       </div>
 
       {!isLoading && (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
           {summary.filter((s) => s.show).map((s) => (
             <button
               key={s.key}
@@ -436,6 +465,7 @@ export default function AssessorManagementPage() {
                 <SelectItem value={ALL}>{t("statusAll")}</SelectItem>
                 <SelectItem value="noSuperior">{t("summaryNoAssessor")}</SelectItem>
                 <SelectItem value="hasSuperior">{t("statusHasAssessor")}</SelectItem>
+                <SelectItem value="isAssessor">{t("summaryAssessors")}</SelectItem>
                 <SelectItem value="notReportsTo">{t("summaryNotReportsTo")}</SelectItem>
                 <SelectItem value="noSelf">{t("summaryNoSelf")}</SelectItem>
               </SelectContent>

@@ -26,6 +26,7 @@ export interface Staff {
   id: string
   name: string
   orgId?: string
+  gred?: string | null
   positionId?: string
   unitId?: string | null
   supervisor?: { id: string; name: string | null } | null
@@ -86,6 +87,7 @@ export interface StaffMemberWithResults {
   orgId?: string
   positionId?: string
   positionName: string
+  gred?: string | null
   hasResults: boolean
   superior: SuperiorLine
 }

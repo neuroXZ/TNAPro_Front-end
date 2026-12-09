@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 import { staffAPI } from "@/lib/api"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -48,6 +49,7 @@ interface Staff {
   id: string
   name: string
   staffOrgId: string
+  gred?: string | null
   email?: string
   gender?: string
   unit?: {
@@ -70,6 +72,7 @@ interface GenderGroup {
 
 export default function GenderDistributionDetailPage() {
   const t = useTranslations("AdminAnalyticsGenderDistributionPage")
+  const positionGred = usePositionGred()
   const [allStaff, setAllStaff] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -448,7 +451,7 @@ export default function GenderDistributionDetailPage() {
                                   {staff.position?.name ? (
                                     <div className="flex items-center gap-2">
                                       <IconMapPin className="h-4 w-4 text-muted-foreground" />
-                                      <span className="text-sm">{staff.position.name}</span>
+                                      <span className="text-sm">{positionGred(staff.position.name, staff.gred)}</span>
                                     </div>
                                   ) : (
                                     <span className="text-muted-foreground">-</span>

@@ -757,6 +757,9 @@
     "var_SELF_ASSESSMENT_SUBMITTED__app_url": "Application URL (login page), so the superior can log in and start rating straight away."
   },
   "AdminAssessorsPage": {
+    "assessesTooltip": "Number of staff this person assesses as superior",
+    "colAssesses": "Assesses",
+    "summaryAssessors": "Assessors (Penilai)",
     "title": "Assessor Management",
     "description": "Choose who assesses each staff member (Penilai)",
     "cardTitle": "Staff and their assessors",
@@ -1428,6 +1431,10 @@
     "resultsFailedDetail": "Sheet \"{entity}\", row {row}: {message}"
   },
   "AdminSettingsPage": {
+    "labelHideTrainingFromStaff": "Hide My Training from staff",
+    "hideTrainingFromStaffHint": "When on, staff no longer see My Training or the training cards on their dashboard, and cannot open their own recommended-training report — only admins can. Off by default.",
+    "labelHideCompetenciesFromStaff": "Hide My Competencies from staff",
+    "hideCompetenciesFromStaffHint": "When on, staff no longer see My Competencies in the menu. Their assessment forms still show the competencies they must rate. Off by default.",
     "title": "Settings",
     "description": "Manage application settings and preferences",
     "statTotalStaff": "Total Staff",
@@ -1996,6 +2003,7 @@
     "photoUploadError": "Failed to upload photo. Please try again."
   },
   "StaffSuperiorAssessmentsPage": {
+    "noPosition": "No Position",
     "title": "Superior Assessments",
     "description": "Assess your subordinates' competencies",
     "loading": "Loading...",
@@ -2856,6 +2864,8 @@
     "noResults": "No results found."
   },
   "Common": {
+    "moduleDisabledTitle": "This page is not available",
+    "moduleDisabledDesc": "Your administrator has turned this page off for staff.",
     "exportFailed": "Export failed. Please try again, or contact your system administrator if it keeps happening.",
     "actions": "Actions",
     "cancel": "Cancel",
@@ -2888,7 +2898,8 @@
     "queued": "Queued",
     "importErrors": "Import Errors:",
     "notApplicable": "N/A",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "gradeWord": "Grade"
   },
   "AdminMappingTemplatePage": {
     "title": "Base Mapping Template",

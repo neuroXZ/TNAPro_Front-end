@@ -12,6 +12,7 @@ import { Accordion } from "@/components/ui/accordion"
 import { Badge } from "@/components/ui/badge"
 import { IconCheck, IconX, IconSearch, IconChartBar, IconClock } from "@tabler/icons-react"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import type { StaffMemberWithResults, StaffCompetencyMatrix, Position } from "../types"
 import { calculateAverages, isResultComplete } from "../utils"
@@ -29,6 +30,7 @@ interface StaffListProps {
 
 export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpdate, gapRatioFloorNegative }: StaffListProps) {
   const t = useTranslations('AdminAssessmentDetailPage')
+  const positionGred = usePositionGred()
   const { flags: featureFlags } = useFeatureFlags()
   const superiorOnly = featureFlags.superiorOnlyAssessment
   const [searchQuery, setSearchQuery] = useState("")
@@ -179,7 +181,7 @@ export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpd
                       <h3 className="text-base font-semibold">{staffMember.name}</h3>
                       <p className="text-sm text-muted-foreground">
                         {staffMember.orgId && `${staffMember.orgId} • `}
-                        {staffMember.positionName}
+                        {positionGred(staffMember.positionName, staffMember.gred)}
                       </p>
                     </div>
                     <Badge className="gap-1 ml-4 bg-red-600 hover:bg-red-700 text-white">

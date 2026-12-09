@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react"
 import axios from "axios"
 import { rtnAPI, assessmentAPI } from "@/lib/api"
+import { StaffModuleGate } from "@/components/staff/staff-module-gate"
 import { useAuth } from "@/providers/auth-provider"
 import { useIsMobile } from "@/hooks/use-mobile"
 import {
@@ -67,7 +68,15 @@ interface RecommendedTrainingRecord {
   }
 }
 
-export default function StaffTrainingTestingPage() {
+export default function StaffTrainingPage() {
+  return (
+    <StaffModuleGate flag="hideTrainingFromStaff">
+      <StaffTrainingTestingPage />
+    </StaffModuleGate>
+  )
+}
+
+function StaffTrainingTestingPage() {
   const { user } = useAuth()
   const isMobile = useIsMobile()
   const t = useTranslations('StaffTrainingPage')

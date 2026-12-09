@@ -10,11 +10,13 @@ import { Spinner } from "@/components/ui/spinner"
 import { IconRefresh, IconZoomIn, IconZoomOut } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 
 type Staff = {
   id: string
   name: string
   image?: string
+  gred?: string | null
   position?: {
     id: string
     name: string
@@ -216,6 +218,7 @@ function OrgChildrenRow({
 
 export default function AdminAssessorOrganizationChartPage() {
   const t = useTranslations("AdminAssessorOrgChartPage")
+  const positionGred = usePositionGred()
   const [isLoading, setIsLoading] = useState(true)
   const [staff, setStaff] = useState<Staff[]>([])
   const [assessors, setAssessors] = useState<AssessorRel[]>([])
@@ -317,7 +320,8 @@ export default function AdminAssessorOrganizationChartPage() {
   }
 
   const getPositionName = (id: string) => {
-    return staffById.get(id)?.position?.name ?? t("noPosition")
+    const s = staffById.get(id)
+    return positionGred(s?.position?.name, s?.gred, t("noPosition"))
   }
 
   const getImageUrl = (id: string) => {

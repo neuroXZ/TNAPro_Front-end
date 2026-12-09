@@ -593,7 +593,7 @@ function AssessmentDetailPageContent() {
               levels={levels}
               onScoreChange={handleScoreChange}
               onRemarkChange={handleRemarkChange}
-              disabled={!withinPeriod}
+              disabled={!withinPeriod || isSubmitted}
             />
           )}
         </CardContent>
@@ -850,9 +850,12 @@ function CompetencyAssessmentTable({
                                     size-8 rounded-full border-2 transition-all
                                     ${competencyScore?.score === level.value
                                       ? 'bg-primary border-primary'
-                                      : 'border-muted-foreground/30 hover:border-primary/50'
+                                      : disabled
+                                        ? 'border-muted-foreground/20 bg-muted'
+                                        : 'border-muted-foreground/30 hover:border-primary/50'
                                     }
-                                    ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+                                    ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
+                                    ${disabled && competencyScore?.score !== level.value ? 'opacity-40' : ''}
                                   `}
                                   title={`${level.value} - ${level.name}`}
                                 />
@@ -974,9 +977,12 @@ function CompetencyAssessmentTable({
                                     relative flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all font-semibold text-sm
                                     ${competencyScore?.score === level.value
                                       ? 'bg-primary border-primary text-primary-foreground shadow-lg scale-110'
-                                      : 'border-muted-foreground/40 hover:border-primary/60 hover:scale-105'
+                                      : disabled
+                                        ? 'border-muted-foreground/20 bg-muted text-muted-foreground'
+                                        : 'border-muted-foreground/40 hover:border-primary/60 hover:scale-105'
                                     }
-                                    ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+                                    ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
+                                    ${disabled && competencyScore?.score !== level.value ? 'opacity-40' : ''}
                                   `}
                                   title={`${level.value} - ${level.name}`}
                                 >
@@ -1019,7 +1025,7 @@ function CompetencyAssessmentTable({
         <Button
           variant="outline"
           onClick={handlePrevious}
-          disabled={disabled || currentTabIndex === 0}
+          disabled={currentTabIndex === 0}
           className="flex items-center gap-2"
         >
           <IconArrowLeft className="size-4" />
@@ -1033,7 +1039,7 @@ function CompetencyAssessmentTable({
         <Button
           variant="outline"
           onClick={handleNext}
-          disabled={disabled || currentTabIndex === clusterEntries.length - 1}
+          disabled={currentTabIndex === clusterEntries.length - 1}
           className="flex items-center gap-2"
         >
           {t('next')}

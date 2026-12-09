@@ -9,12 +9,16 @@ import { settingAPI, type SelfResultVisibility } from "@/lib/api"
 // per-deployment env vars — these can change at runtime without a redeploy.
 export interface AppSettings {
   hideIdpFromStaff: boolean
+  hideTrainingFromStaff: boolean
+  hideCompetenciesFromStaff: boolean
   selfResultVisibility: SelfResultVisibility
   superiorCanViewSubordinateIdp: boolean
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
   hideIdpFromStaff: false,
+  hideTrainingFromStaff: false,
+  hideCompetenciesFromStaff: false,
   selfResultVisibility: 'OFF',
   superiorCanViewSubordinateIdp: false,
 }
@@ -32,6 +36,8 @@ export function useSettings() {
         const row = data?.[0]
         setSettings({
           hideIdpFromStaff: row?.hideIdpFromStaff ?? false,
+          hideTrainingFromStaff: row?.hideTrainingFromStaff ?? false,
+          hideCompetenciesFromStaff: row?.hideCompetenciesFromStaff ?? false,
           selfResultVisibility: row?.selfResultVisibility ?? 'OFF',
           superiorCanViewSubordinateIdp: row?.superiorCanViewSubordinateIdp ?? false,
         })

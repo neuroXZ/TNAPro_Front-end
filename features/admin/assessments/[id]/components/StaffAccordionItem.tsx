@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { IconCheck, IconX, IconFileTypePdf, IconFileTypeCsv, IconClock } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import type { StaffMemberWithResults, StaffCompetencyMatrix } from "../types"
 import { CompetencyTable } from "./CompetencyTable"
@@ -24,6 +25,7 @@ interface StaffAccordionItemProps {
 
 export function StaffAccordionItem({ staffMember, staffData, assessmentId, onDataUpdate }: StaffAccordionItemProps) {
   const t = useTranslations('AdminAssessmentDetailPage')
+  const positionGred = usePositionGred()
   const { flags: featureFlags } = useFeatureFlags()
   // The superior assessor, then the reporting line only when that is someone else.
   const { superior } = staffMember
@@ -101,7 +103,7 @@ export function StaffAccordionItem({ staffMember, staffData, assessmentId, onDat
             <h3 className="text-base font-semibold text-left">{staffMember.name}</h3>
             <p className="text-sm text-muted-foreground text-left">
               {staffMember.orgId && `${staffMember.orgId} • `}
-              {staffMember.positionName}
+              {positionGred(staffMember.positionName, staffMember.gred)}
             </p>
             {superiorLine && (
               <p className="text-xs text-muted-foreground text-left mt-0.5">{superiorLine}</p>

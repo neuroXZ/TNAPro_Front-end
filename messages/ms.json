@@ -757,6 +757,9 @@
     "var_SELF_ASSESSMENT_SUBMITTED__app_url": "URL aplikasi (halaman log masuk), supaya penyelia boleh terus log masuk dan mula menilai."
   },
   "AdminAssessorsPage": {
+    "assessesTooltip": "Bilangan staf yang dinilai oleh orang ini sebagai penyelia",
+    "colAssesses": "Menilai",
+    "summaryAssessors": "Penilai",
     "title": "Pengurusan Penilai",
     "description": "Tetapkan siapa yang menilai setiap kakitangan",
     "cardTitle": "Kakitangan dan penilai mereka",
@@ -1428,6 +1431,10 @@
     "resultsFailedDetail": "Helaian \"{entity}\", baris {row}: {message}"
   },
   "AdminSettingsPage": {
+    "labelHideTrainingFromStaff": "Sorokkan Latihan Saya daripada staf",
+    "hideTrainingFromStaffHint": "Apabila diaktifkan, staf tidak lagi melihat Latihan Saya atau kad latihan di papan pemuka, dan tidak boleh membuka laporan latihan yang dicadangkan untuk mereka — hanya admin yang boleh. Default: tidak aktif.",
+    "labelHideCompetenciesFromStaff": "Sorokkan Kompetensi Saya daripada staf",
+    "hideCompetenciesFromStaffHint": "Apabila diaktifkan, staf tidak lagi melihat Kompetensi Saya di menu. Borang penilaian tetap memaparkan kompetensi yang perlu dinilai. Default: tidak aktif.",
     "title": "Tetapan",
     "description": "Urus tetapan dan keutamaan aplikasi",
     "statTotalStaff": "Jumlah Kakitangan",
@@ -1996,6 +2003,7 @@
     "photoUploadError": "Gagal memuat naik foto. Sila cuba lagi."
   },
   "StaffSuperiorAssessmentsPage": {
+    "noPosition": "Tiada Jawatan",
     "title": "Penilaian Ketua",
     "description": "Nilai kompetensi bawahan anda",
     "loading": "Memuatkan...",
@@ -2856,6 +2864,8 @@
     "noResults": "Tiada hasil ditemui."
   },
   "Common": {
+    "moduleDisabledTitle": "Halaman ini tidak tersedia",
+    "moduleDisabledDesc": "Pentadbir anda telah menutup halaman ini untuk staf.",
     "exportFailed": "Gagal mengeksport. Sila cuba lagi, atau hubungi pentadbir sistem jika masalah berterusan.",
     "actions": "Tindakan",
     "cancel": "Batal",
@@ -2888,7 +2898,8 @@
     "queued": "Baris gilir",
     "importErrors": "Ralat Import:",
     "notApplicable": "T/B",
-    "unknown": "Tidak Diketahui"
+    "unknown": "Tidak Diketahui",
+    "gradeWord": "Gred"
   },
   "AdminMappingTemplatePage": {
     "title": "Templat Asas Pemetaan",

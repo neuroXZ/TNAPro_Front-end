@@ -26,6 +26,7 @@ import { lockedAssessorIds, superiorIds as toSuperiorIds, type AssessorOption, t
 import { Staff } from "./columns"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
 
 interface StaffFormData {
@@ -67,6 +68,7 @@ interface StaffOption {
   id: string
   name: string
   staffOrgId?: string
+  gred?: string | null
   position?: { name: string | null } | null
   unit?: { name: string | null } | null
 }
@@ -79,6 +81,7 @@ export function StaffFormDialog({
 }: StaffFormDialogProps) {
   const t = useTranslations('AdminStaffPage')
   const tc = useTranslations('Common')
+  const positionGred = usePositionGred()
   const { flags: featureFlags } = useFeatureFlags()
   const [isSaving, setIsSaving] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -182,7 +185,7 @@ export function StaffFormDialog({
     id: s.id,
     name: s.name,
     staffOrgId: s.staffOrgId,
-    detail: [s.position?.name, s.unit?.name].filter(Boolean).join(" · ") || null,
+    detail: [positionGred(s.position?.name, s.gred), s.unit?.name].filter(Boolean).join(" · ") || null,
   }))
   const supervisorOption = formData.supervisorId ? staffOptions.find((s) => s.id === formData.supervisorId) : undefined
 

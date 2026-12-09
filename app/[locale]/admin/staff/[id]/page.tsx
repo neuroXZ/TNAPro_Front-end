@@ -35,6 +35,7 @@ import {
 import { format } from "date-fns"
 import { StaffFormDialog, type StaffFormData } from "@/features/admin/staff/components/staff-form-dialog"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 
 interface Staff {
     id: string
@@ -43,6 +44,7 @@ interface Staff {
     staffOrgId: string
     image?: string
     gender?: string
+    gred?: string
     positionId?: string
     unitId?: string
     supervisorId?: string
@@ -101,6 +103,7 @@ interface PositionCompetency {
 
 export default function StaffProfilePage() {
     const t = useTranslations('AdminStaffDetailPage')
+    const positionGred = usePositionGred()
     const params = useParams()
     const router = useRouter()
     const staffId = params.id as string
@@ -186,7 +189,7 @@ export default function StaffProfilePage() {
                     superiorData = {
                         id: superiorStaff.id,
                         name: superiorStaff.name,
-                        position: superiorStaff.position?.name || t('noPosition'),
+                        position: positionGred(superiorStaff.position?.name, superiorStaff.gred, t('noPosition')),
                         image: superiorStaff.image,
                         gender: superiorStaff.gender
                     }
@@ -205,7 +208,7 @@ export default function StaffProfilePage() {
                     return subordinateStaff ? {
                         id: subordinateStaff.id,
                         name: subordinateStaff.name,
-                        position: subordinateStaff.position?.name || t('noPosition'),
+                        position: positionGred(subordinateStaff.position?.name, subordinateStaff.gred, t('noPosition')),
                         image: subordinateStaff.image,
                         gender: subordinateStaff.gender
                     } : null
@@ -425,7 +428,7 @@ export default function StaffProfilePage() {
                                     <IconBriefcase className="size-4 text-muted-foreground" />
                                     <div className="flex items-center gap-1">
                                         <span className="text-sm">
-                                            {staff.position?.name || (staff.positionId ? t('positionAssigned') : t('noPosition'))}
+                                            {positionGred(staff.position?.name, staff.gred, staff.positionId ? t('positionAssigned') : t('noPosition'))}
                                         </span>
                                         {staff.position?.grade?.name && (
                                             <Badge variant="secondary" className="text-xs text-white">

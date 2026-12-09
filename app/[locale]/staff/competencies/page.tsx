@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { positionCompetencyAPI } from "@/lib/api"
+import { StaffModuleGate } from "@/components/staff/staff-module-gate"
 import { toast } from "sonner"
 import { IconTarget, IconTrophy, IconBook } from "@tabler/icons-react"
 import { CompetencyDetailDialog } from "@/features/staff/competencies/components/competency-detail-dialog"
@@ -33,7 +34,15 @@ interface PositionCompetency {
   }
 }
 
-export default function MyCompetencies() {
+export default function MyCompetenciesPage() {
+  return (
+    <StaffModuleGate flag="hideCompetenciesFromStaff">
+      <MyCompetencies />
+    </StaffModuleGate>
+  )
+}
+
+function MyCompetencies() {
   const t = useTranslations('StaffCompetenciesPage')
   const [competencies, setCompetencies] = useState<PositionCompetency[]>([])
   const [isLoading, setIsLoading] = useState(true)

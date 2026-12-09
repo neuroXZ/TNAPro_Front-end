@@ -38,6 +38,7 @@ import {
   IconTrendingUp,
 } from "@tabler/icons-react"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import { useFormatDate } from "@/lib/date-format"
 
@@ -66,6 +67,7 @@ interface IdpResult {
   staffId: string
   staffName: string
   positionName: string
+  gred?: string | null
   competencyAnalysis: CompetencyAnalysis[]
   generatedAt: string
 }
@@ -105,6 +107,7 @@ interface IdpViewProps {
 export function IdpView({ staffId, initialAssessmentId, title, description, generateDescription, headerAction }: IdpViewProps) {
   const isMobile = useIsMobile()
   const t = useTranslations('StaffIdpPage')
+  const positionGred = usePositionGred()
   const fmtDate = useFormatDate()
   const { flags: featureFlags } = useFeatureFlags()
   const [assessments, setAssessments] = useState<Assessment[]>([])
@@ -510,7 +513,7 @@ export function IdpView({ staffId, initialAssessmentId, title, description, gene
                     {idpResult.staffName}
                   </MobileCardTitle>
                   <p className="text-xs text-muted-foreground">
-                    {idpResult.positionName}
+                    {positionGred(idpResult.positionName, idpResult.gred)}
                   </p>
                   <Badge variant="outline" className="text-xs w-fit">
                     {t('generated', { date: fmtDate(idpResult.generatedAt, "dd MMM yyyy") })}
@@ -545,7 +548,7 @@ export function IdpView({ staffId, initialAssessmentId, title, description, gene
                       {idpResult.staffName}
                     </CardTitle>
                     <CardDescription className="mt-1">
-                      {idpResult.positionName}
+                      {positionGred(idpResult.positionName, idpResult.gred)}
                     </CardDescription>
                   </div>
                   <Badge variant="outline">

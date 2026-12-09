@@ -24,12 +24,14 @@ import { IconFileText, IconDownload, IconUserCheck, IconTarget, IconTrendingUp, 
 import { format } from "date-fns"
 import { useEffect } from "react"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 import { useFormatDate } from "@/lib/date-format"
 
 interface Staff {
   id: string
   name: string
   staffOrgId: string
+  gred?: string | null
   unitId?: string
   unit?: {
     id: string
@@ -92,6 +94,7 @@ interface StaffIdpResults {
 
 export default function AdminIdpDownloadPage() {
   const t = useTranslations("AdminIdpDownload")
+  const positionGred = usePositionGred()
   const fmtDate = useFormatDate()
   const [staffList, setStaffList] = useState<Staff[]>([])
   const [filteredStaffList, setFilteredStaffList] = useState<Staff[]>([])
@@ -449,7 +452,7 @@ export default function AdminIdpDownloadPage() {
                         <div>
                           <h3 className="font-medium">{staff.name}</h3>
                           <p className="text-sm text-muted-foreground">
-                            {staff.staffOrgId} • {staff.position?.name || t("noPosition")}
+                            {staff.staffOrgId} • {positionGred(staff.position?.name, staff.gred, t("noPosition"))}
                             {staff.unit && (
                               <span className="ml-2">• {staff.unit.name}</span>
                             )}

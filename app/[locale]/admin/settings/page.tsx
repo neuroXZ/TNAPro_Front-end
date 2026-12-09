@@ -81,6 +81,8 @@ interface Setting {
   infoColor?: string
   gapRatioFloorNegative?: boolean
   hideIdpFromStaff?: boolean
+  hideTrainingFromStaff?: boolean
+  hideCompetenciesFromStaff?: boolean
   selfResultVisibility?: SelfResultVisibility
   superiorCanViewSubordinateIdp?: boolean
   notifySuperiorOnSelfSubmit?: boolean
@@ -106,6 +108,8 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<Setting | null>(null)
   const [gapRatioFloorNegative, setGapRatioFloorNegative] = useState(false)
   const [hideIdpFromStaff, setHideIdpFromStaff] = useState(false)
+  const [hideTrainingFromStaff, setHideTrainingFromStaff] = useState(false)
+  const [hideCompetenciesFromStaff, setHideCompetenciesFromStaff] = useState(false)
   const [selfResultVisibility, setSelfResultVisibility] = useState<SelfResultVisibility>('OFF')
   const [superiorCanViewSubordinateIdp, setSuperiorCanViewSubordinateIdp] = useState(false)
   const [notifySuperiorOnSelfSubmit, setNotifySuperiorOnSelfSubmit] = useState(false)
@@ -262,6 +266,8 @@ export default function SettingsPage() {
         setInfoColor(setting.infoColor ? oklchToHex(setting.infoColor) : "#06B6D4")
         setGapRatioFloorNegative(setting.gapRatioFloorNegative ?? false)
         setHideIdpFromStaff(setting.hideIdpFromStaff ?? false)
+        setHideTrainingFromStaff(setting.hideTrainingFromStaff ?? false)
+        setHideCompetenciesFromStaff(setting.hideCompetenciesFromStaff ?? false)
         setSelfResultVisibility(setting.selfResultVisibility ?? 'OFF')
         setSuperiorCanViewSubordinateIdp(setting.superiorCanViewSubordinateIdp ?? false)
         setNotifySuperiorOnSelfSubmit(setting.notifySuperiorOnSelfSubmit ?? false)
@@ -364,6 +370,28 @@ export default function SettingsPage() {
       await fetchSettings()
     } catch (error) {
       setHideIdpFromStaff(!checked)
+      toast.error(t('saveError'))
+      console.error(error)
+    }
+  }
+
+  // One saver for the "hide from staff" switches: optimistic, reverted on failure.
+  const saveStaffModuleToggle = async (
+    field: 'hideTrainingFromStaff' | 'hideCompetenciesFromStaff',
+    checked: boolean,
+    setValue: (value: boolean) => void,
+  ) => {
+    setValue(checked)
+    try {
+      if (settings?.id) {
+        await settingAPI.update(settings.id, { [field]: checked })
+      } else {
+        await settingAPI.create({ [field]: checked })
+      }
+      toast.success(t('saveSuccess'))
+      await fetchSettings()
+    } catch (error) {
+      setValue(!checked)
       toast.error(t('saveError'))
       console.error(error)
     }
@@ -758,6 +786,34 @@ export default function SettingsPage() {
                   id="hideIdpFromStaff"
                   checked={hideIdpFromStaff}
                   onCheckedChange={handleToggleHideIdpFromStaff}
+                />
+              </div>
+
+              <div className="flex items-center justify-between rounded-md border p-4">
+                <div className="space-y-0.5">
+                  <Label htmlFor="hideTrainingFromStaff">{t('labelHideTrainingFromStaff')}</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t('hideTrainingFromStaffHint')}
+                  </p>
+                </div>
+                <Switch
+                  id="hideTrainingFromStaff"
+                  checked={hideTrainingFromStaff}
+                  onCheckedChange={(v) => saveStaffModuleToggle('hideTrainingFromStaff', v, setHideTrainingFromStaff)}
+                />
+              </div>
+
+              <div className="flex items-center justify-between rounded-md border p-4">
+                <div className="space-y-0.5">
+                  <Label htmlFor="hideCompetenciesFromStaff">{t('labelHideCompetenciesFromStaff')}</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {t('hideCompetenciesFromStaffHint')}
+                  </p>
+                </div>
+                <Switch
+                  id="hideCompetenciesFromStaff"
+                  checked={hideCompetenciesFromStaff}
+                  onCheckedChange={(v) => saveStaffModuleToggle('hideCompetenciesFromStaff', v, setHideCompetenciesFromStaff)}
                 />
               </div>
 

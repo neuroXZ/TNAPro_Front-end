@@ -24,6 +24,7 @@ import { staffAPI, assessmentAPI, trainingAPI, idpAPI, rtnAPI } from "@/lib/api"
 import { useRouter } from "next/navigation"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { AppDate } from "@/components/app-date"
+import { useSettings } from "@/hooks/use-settings"
 
 interface DashboardStats {
   totalCompetencies: number
@@ -85,6 +86,11 @@ export default function StaffDashboard() {
   const router = useRouter()
   const isMobile = useIsMobile()
   const t = useTranslations('StaffDashboard')
+  // Modules the admin has hidden from staff (Admin > Settings): their cards
+  // are left out and their data is not requested.
+  const { settings, isLoading: settingsLoading } = useSettings()
+  const hideTraining = settings.hideTrainingFromStaff
+  const hideIdp = settings.hideIdpFromStaff
   const [stats, setStats] = useState<DashboardStats>({
     totalCompetencies: 0,
     completedAssessments: 0,
@@ -105,8 +111,10 @@ export default function StaffDashboard() {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    if (settingsLoading) return
     fetchDashboardData()
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsLoading])
 
   const fetchDashboardData = async () => {
     try {
@@ -128,7 +136,7 @@ export default function StaffDashboard() {
         setSelectedAssessmentId(latestAssessment.id)
         
         // Fetch recommended training
-        if (user?.id) {
+        if (user?.id && !hideTraining) {
           try {
             const rtnReport: RTNReportResponse = await rtnAPI.getReport({ 
               staffId: user.id, 
@@ -143,7 +151,7 @@ export default function StaffDashboard() {
       }
 
       // Try to fetch latest IDP if available
-      if (user?.id && assessmentsData.length > 0) {
+      if (user?.id && assessmentsData.length > 0 && !hideIdp) {
         try {
           const latestAssessment = assessmentsData[0]
           const idpData = await idpAPI.generate({
@@ -259,7 +267,7 @@ export default function StaffDashboard() {
       </div>
 
       {/* Stats Cards */}
-      <MobileGrid cols={{ mobile: 2, tablet: 2, desktop: 4 }} gap="md">
+      <MobileGrid cols={{ mobile: 2, tablet: 2, desktop: hideTraining ? 2 : 4 }} gap="md">
         <MobileCard>
           <MobileCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <MobileCardTitle>
@@ -290,138 +298,146 @@ export default function StaffDashboard() {
           </MobileCardContent>
         </MobileCard>
 
-        <MobileCard>
-          <MobileCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <MobileCardTitle>
-              {isMobile ? t('trainingShort') : t('trainingSessions')}
-            </MobileCardTitle>
-            <IconBriefcase className={`text-blue-500 ${isMobile ? 'size-3' : 'size-4'}`} />
-          </MobileCardHeader>
-          <MobileCardContent>
-            <div className={`font-bold ${isMobile ? 'text-lg' : 'text-2xl'}`}>{stats.trainingAttended}</div>
-            <p className={`text-muted-foreground ${isMobile ? 'text-[10px]' : 'text-xs'}`}>
-              {isMobile ? t('attendedShort') : t('trainingAttended')}
-            </p>
-          </MobileCardContent>
-        </MobileCard>
+        {!hideTraining && (
+          <>
+          <MobileCard>
+            <MobileCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <MobileCardTitle>
+                {isMobile ? t('trainingShort') : t('trainingSessions')}
+              </MobileCardTitle>
+              <IconBriefcase className={`text-blue-500 ${isMobile ? 'size-3' : 'size-4'}`} />
+            </MobileCardHeader>
+            <MobileCardContent>
+              <div className={`font-bold ${isMobile ? 'text-lg' : 'text-2xl'}`}>{stats.trainingAttended}</div>
+              <p className={`text-muted-foreground ${isMobile ? 'text-[10px]' : 'text-xs'}`}>
+                {isMobile ? t('attendedShort') : t('trainingAttended')}
+              </p>
+            </MobileCardContent>
+          </MobileCard>
 
-        <MobileCard>
-          <MobileCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <MobileCardTitle>
-              {isMobile ? t('upcomingShort') : t('upcomingTraining')}
-            </MobileCardTitle>
-            <IconCalendar className={`text-purple-500 ${isMobile ? 'size-3' : 'size-4'}`} />
-          </MobileCardHeader>
-          <MobileCardContent>
-            <div className={`font-bold ${isMobile ? 'text-lg' : 'text-2xl'}`}>{stats.upcomingTraining}</div>
-            <p className={`text-muted-foreground ${isMobile ? 'text-[10px]' : 'text-xs'}`}>
-              {isMobile ? t('scheduledShort') : t('trainingScheduled')}
-            </p>
-          </MobileCardContent>
-        </MobileCard>
+          <MobileCard>
+            <MobileCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <MobileCardTitle>
+                {isMobile ? t('upcomingShort') : t('upcomingTraining')}
+              </MobileCardTitle>
+              <IconCalendar className={`text-purple-500 ${isMobile ? 'size-3' : 'size-4'}`} />
+            </MobileCardHeader>
+            <MobileCardContent>
+              <div className={`font-bold ${isMobile ? 'text-lg' : 'text-2xl'}`}>{stats.upcomingTraining}</div>
+              <p className={`text-muted-foreground ${isMobile ? 'text-[10px]' : 'text-xs'}`}>
+                {isMobile ? t('scheduledShort') : t('trainingScheduled')}
+              </p>
+            </MobileCardContent>
+          </MobileCard>
+          </>
+        )}
       </MobileGrid>
 
-      {/* Main Content Grid */}
-      <div className="grid gap-4">
-        {/* My IDP Summary */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>{t('myIdp')}</CardTitle>
-                <CardDescription>
-                  {t('myIdpDesc')}
-                </CardDescription>
-              </div>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => router.push('/staff/idp')}
-              >
-                {t('viewFullIdp')}
-                <IconArrowRight className="size-4 ml-1" />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="space-y-3">
-                <div className="grid gap-4 md:grid-cols-3">
-                  {[1, 2, 3].map(i => (
-                    <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
-                  ))}
+      {!hideIdp && (
+        <>
+          {/* Main Content Grid */}
+          <div className="grid gap-4">
+            {/* My IDP Summary */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>{t('myIdp')}</CardTitle>
+                    <CardDescription>
+                      {t('myIdpDesc')}
+                    </CardDescription>
+                  </div>
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => router.push('/staff/idp')}
+                  >
+                    {t('viewFullIdp')}
+                    <IconArrowRight className="size-4 ml-1" />
+                  </Button>
                 </div>
-              </div>
-            ) : idpSummary.hasIdp ? (
-              <div className="space-y-4">
-                <div className="grid gap-4 md:grid-cols-3">
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-medium">{t('totalCompetencies')}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-2xl font-bold">{idpSummary.totalCompetencies}</div>
-                    </CardContent>
-                  </Card>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <div className="space-y-3">
+                    <div className="grid gap-4 md:grid-cols-3">
+                      {[1, 2, 3].map(i => (
+                        <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
+                      ))}
+                    </div>
+                  </div>
+                ) : idpSummary.hasIdp ? (
+                  <div className="space-y-4">
+                    <div className="grid gap-4 md:grid-cols-3">
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-sm font-medium">{t('totalCompetencies')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="text-2xl font-bold">{idpSummary.totalCompetencies}</div>
+                        </CardContent>
+                      </Card>
 
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-medium">{t('needsTraining')}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-2xl font-bold text-red-600">
-                        {idpSummary.competenciesNeedingTraining}
-                      </div>
-                    </CardContent>
-                  </Card>
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-sm font-medium">{t('needsTraining')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="text-2xl font-bold text-red-600">
+                            {idpSummary.competenciesNeedingTraining}
+                          </div>
+                        </CardContent>
+                      </Card>
 
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm font-medium">{t('averageGap')}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-2xl font-bold">
-                        {idpSummary.averageGap.toFixed(2)}
+                      <Card>
+                        <CardHeader className="pb-3">
+                          <CardTitle className="text-sm font-medium">{t('averageGap')}</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="text-2xl font-bold">
+                            {idpSummary.averageGap.toFixed(2)}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </div>
+                    {idpSummary.lastGenerated && (
+                      <div className="flex items-center justify-between pt-2 border-t">
+                        <p className="text-sm text-muted-foreground">
+                          {t('generatedLabel')} <AppDate value={idpSummary.lastGenerated} pattern="dd MMM yyyy HH:mm" />
+                        </p>
+                        <Button 
+                          onClick={() => router.push('/staff/idp')}
+                          size="sm"
+                        >
+                          <IconTarget className="size-4 mr-2" />
+                          {t('viewDetails')}
+                        </Button>
                       </div>
-                    </CardContent>
-                  </Card>
-                </div>
-                {idpSummary.lastGenerated && (
-                  <div className="flex items-center justify-between pt-2 border-t">
-                    <p className="text-sm text-muted-foreground">
-                      {t('generatedLabel')} <AppDate value={idpSummary.lastGenerated} pattern="dd MMM yyyy HH:mm" />
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <IconTarget className="size-16 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-lg font-medium mb-1">{t('noIdp')}</p>
+                    <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+                      {t('noIdpDesc')}
                     </p>
                     <Button 
                       onClick={() => router.push('/staff/idp')}
-                      size="sm"
                     >
                       <IconTarget className="size-4 mr-2" />
-                      {t('viewDetails')}
+                      {t('generateIdp')}
                     </Button>
                   </div>
                 )}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <IconTarget className="size-16 mx-auto text-muted-foreground mb-3" />
-                <p className="text-lg font-medium mb-1">{t('noIdp')}</p>
-                <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
-                  {t('noIdpDesc')}
-                </p>
-                <Button 
-                  onClick={() => router.push('/staff/idp')}
-                >
-                  <IconTarget className="size-4 mr-2" />
-                  {t('generateIdp')}
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
 
       {/* Assessments and Training Grid */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className={`grid gap-4 ${hideTraining ? "" : "md:grid-cols-2"}`}>
         {/* Pending Assessments */}
         <Card>
           <CardHeader>
@@ -485,79 +501,83 @@ export default function StaffDashboard() {
             )}
           </CardContent>
         </Card>
-        {/* Upcoming Training */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>{t('recommendedTraining')}</CardTitle>
-                <CardDescription>
-                  {t('recommendedTrainingDesc')}
-                </CardDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push('/staff/training')}
-              >
-                {t('viewAll')}
-                <IconArrowRight className="size-4 ml-1" />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="h-20 bg-muted animate-pulse rounded-lg" />
-                ))}
-              </div>
-            ) : uniqueRecommendedTrainings.length > 0 ? (
-              <div className="space-y-3">
-                {uniqueRecommendedTrainings.map((training) => (
-                  <div
-                    key={training.trainingId}
-                    className="flex items-start justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium text-sm gap-2 flex">{training.trainingName || t('unknownTraining')}
-                        <Badge 
-                          variant={getRecommendedTrainingStatus(training) === 'Upcoming' ? 'default' : 
-                                  getRecommendedTrainingStatus(training) === 'Ongoing' ? 'secondary' : 
-                                  getRecommendedTrainingStatus(training) === 'Closed' ? 'destructive' : 'outline'}
-                          className={`text-xs ${
-                            getRecommendedTrainingStatus(training) === 'Ongoing' ? 'text-green-800 bg-green-100 ' : 
-                            getRecommendedTrainingStatus(training) === 'Closed' ? 'text-red-800 bg-red-100 ' : ''
-                          }`}
-                        >
-                          {getTrainingStatusLabel(training)}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        {training.startDate && training.endDate && (
-                          <p className="text-xs text-muted-foreground">
-                            <AppDate value={training.startDate} pattern="dd MMM" /> - <AppDate value={training.endDate} pattern="dd MMM yyyy" />
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <IconTarget className="size-4 text-muted-foreground" />
+        {!hideTraining && (
+          <>
+            {/* Upcoming Training */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>{t('recommendedTraining')}</CardTitle>
+                    <CardDescription>
+                      {t('recommendedTrainingDesc')}
+                    </CardDescription>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <IconTarget className="size-12 mx-auto text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  {t('noRecommendedTraining')}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t('noRecommendedTrainingDesc')}
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => router.push('/staff/training')}
+                  >
+                    {t('viewAll')}
+                    <IconArrowRight className="size-4 ml-1" />
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map(i => (
+                      <div key={i} className="h-20 bg-muted animate-pulse rounded-lg" />
+                    ))}
+                  </div>
+                ) : uniqueRecommendedTrainings.length > 0 ? (
+                  <div className="space-y-3">
+                    {uniqueRecommendedTrainings.map((training) => (
+                      <div
+                        key={training.trainingId}
+                        className="flex items-start justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                      >
+                        <div className="flex-1">
+                          <div className="font-medium text-sm gap-2 flex">{training.trainingName || t('unknownTraining')}
+                            <Badge 
+                              variant={getRecommendedTrainingStatus(training) === 'Upcoming' ? 'default' : 
+                                      getRecommendedTrainingStatus(training) === 'Ongoing' ? 'secondary' : 
+                                      getRecommendedTrainingStatus(training) === 'Closed' ? 'destructive' : 'outline'}
+                              className={`text-xs ${
+                                getRecommendedTrainingStatus(training) === 'Ongoing' ? 'text-green-800 bg-green-100 ' : 
+                                getRecommendedTrainingStatus(training) === 'Closed' ? 'text-red-800 bg-red-100 ' : ''
+                              }`}
+                            >
+                              {getTrainingStatusLabel(training)}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            {training.startDate && training.endDate && (
+                              <p className="text-xs text-muted-foreground">
+                                <AppDate value={training.startDate} pattern="dd MMM" /> - <AppDate value={training.endDate} pattern="dd MMM yyyy" />
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <IconTarget className="size-4 text-muted-foreground" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <IconTarget className="size-12 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      {t('noRecommendedTraining')}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {t('noRecommendedTrainingDesc')}
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
       </div>
     </div>
   )

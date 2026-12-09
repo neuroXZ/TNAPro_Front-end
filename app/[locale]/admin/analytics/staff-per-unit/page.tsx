@@ -49,11 +49,13 @@ import {
 } from "@tabler/icons-react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
+import { usePositionGred } from "@/lib/position-gred"
 
 interface Staff {
   id: string
   name: string
   staffOrgId: string
+  gred?: string | null
   email?: string
   phone?: string
   gender?: string
@@ -91,6 +93,7 @@ interface UnitWithStaff {
 
 export default function StaffPerUnitDetailPage() {
   const t = useTranslations('AdminAnalyticsStaffPerUnitPage')
+  const positionGred = usePositionGred()
   const [unitStaffData, setUnitStaffData] = useState<UnitWithStaff[]>([])
   const [allStaff, setAllStaff] = useState<Staff[]>([])
   const [units, setUnits] = useState<Unit[]>([])
@@ -481,7 +484,7 @@ export default function StaffPerUnitDetailPage() {
                                   {staff.position?.name ? (
                                     <div className="flex items-center gap-2">
                                       <IconMapPin className="h-4 w-4 text-muted-foreground" />
-                                      <span className="text-sm">{staff.position.name}</span>
+                                      <span className="text-sm">{positionGred(staff.position.name, staff.gred)}</span>
                                     </div>
                                   ) : (
                                     <span className="text-muted-foreground">-</span>
