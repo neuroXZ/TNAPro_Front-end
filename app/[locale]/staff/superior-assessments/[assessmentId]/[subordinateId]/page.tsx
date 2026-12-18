@@ -47,6 +47,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { AppDate } from "@/components/app-date"
 import { SubmitConfirmDialog } from "@/components/assessment/submit-confirm-dialog"
+import { mergeBatchResults, toBatchItems } from "@/lib/assessment-batch-save"
 import { usePositionGred } from "@/lib/position-gred"
 import { FormattedDescription } from "@/features/competency-dictionary/formatted-description"
 
@@ -311,33 +312,15 @@ export default function SuperiorAssessmentDetailPage() {
     try {
       setIsSaving(true)
 
-      const promises = Object.values(scores).map(async (scoreData) => {
-        if (scoreData.score === null) return // Skip if not rated
-
-        const payload = {
-          assessmentId,
-          positionId: subordinate!.positionId!,
-          competencyId: scoreData.competencyId,
-          assessorId: superiorAssessorId,
-          score: scoreData.score,
-          remark: scoreData.remark || '',
-          status: 'DRAFT',
-        }
-
-        if (scoreData.resultId) {
-          return assessmentResultAPI.update(scoreData.resultId, payload)
-        } else {
-          return assessmentResultAPI.create(payload)
-        }
+      const response = await assessmentResultAPI.saveBatch({
+        assessmentId,
+        assessorId: superiorAssessorId,
+        positionId: subordinate.positionId,
+        status: 'DRAFT',
+        items: toBatchItems(scores),
       })
-
-      await Promise.all(promises)
+      setScores(prev => mergeBatchResults(prev, response))
       toast.success(t('saveSuccessToast'))
-
-      // Refresh data
-      if (userId) {
-        await fetchAssessmentData(userId)
-      }
     } catch (error) {
       console.error("Failed to save assessment:", error)
       toast.error(t('saveFailedToast'))
@@ -364,41 +347,16 @@ export default function SuperiorAssessmentDetailPage() {
     try {
       setIsSaving(true)
 
-      const promises = Object.values(scores).map(async (scoreData) => {
-        if (scoreData.score === null) return // Skip if not rated
-
-        const payload = {
-          assessmentId,
-          positionId: subordinate!.positionId!,
-          competencyId: scoreData.competencyId,
-          assessorId: superiorAssessorId,
-          score: scoreData.score,
-          remark: scoreData.remark || '',
-          status: 'SUBMITTED',
-        }
-
-        if (scoreData.resultId) {
-          return assessmentResultAPI.update(scoreData.resultId, payload)
-        } else {
-          return assessmentResultAPI.create(payload)
-        }
+      const response = await assessmentResultAPI.saveBatch({
+        assessmentId,
+        assessorId: superiorAssessorId,
+        positionId: subordinate.positionId,
+        status: 'SUBMITTED',
+        items: toBatchItems(scores),
       })
-
-      await Promise.all(promises)
       
       // Update local state to reflect submitted status
-      setScores(prevScores => {
-        const updatedScores = { ...prevScores }
-        Object.keys(updatedScores).forEach(competencyId => {
-          if (updatedScores[competencyId].score !== null) {
-            updatedScores[competencyId] = {
-              ...updatedScores[competencyId],
-              status: 'SUBMITTED'
-            }
-          }
-        })
-        return updatedScores
-      })
+      setScores(prev => mergeBatchResults(prev, response))
       
       toast.success(t('submitSuccessToast'))
 

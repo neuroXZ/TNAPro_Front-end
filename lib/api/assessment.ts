@@ -1,5 +1,5 @@
 import { api } from './client';
-import { cachedGet } from './cache';
+import { cachedGet, invalidateApiCache } from './cache';
 import { createCrudApi } from './crud-factory';
 
 export const assessmentAPI = createCrudApi('/assessment');
@@ -31,7 +31,30 @@ export const assessmentResultAPI = {
     const response = await api.get(`/assessmentresult/subordinate-self?${params.toString()}`);
     return response.data;
   },
+
+  // A rater's whole form (Simpan Draf / Hantar) in one request instead of one
+  // POST/PUT per competency. Rows already SUBMITTED are left as they are and
+  // listed in `unchanged`.
+  saveBatch: async (body: AssessmentResultBatchSave): Promise<AssessmentResultBatchResponse> => {
+    const response = await api.post('/assessmentresult/batch', body);
+    invalidateApiCache('/assessmentresult');
+    return response.data;
+  },
 };
+
+export interface AssessmentResultBatchSave {
+  assessmentId: string;
+  assessorId: string;
+  positionId?: string | null;
+  status: 'DRAFT' | 'SUBMITTED';
+  items: { competencyId: string; score: number | null; remark?: string | null }[];
+}
+
+export interface AssessmentResultBatchResponse {
+  // Every row for the sent competencies after the save, including ids of new rows.
+  results: { id: string; competencyId: string | null; score: number | null; remark: string | null; status: string }[];
+  unchanged: string[];
+}
 
 export interface SubordinateSelfStatus {
   // false while the client's "notify superior on self-assessment submit" setting is off.
