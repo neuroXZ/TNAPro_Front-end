@@ -13,7 +13,8 @@ import { usePositionGred } from "@/lib/position-gred"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import type { StaffMemberWithResults, StaffCompetencyMatrix } from "../types"
 import { CompetencyTable } from "./CompetencyTable"
-import { isResultComplete } from "../utils"
+import { isStaffComplete } from "../utils"
+import { RaterStatusBadges } from "./RaterStatusBadges"
 import { cgaAPI } from "@/lib/api"
 
 interface StaffAccordionItemProps {
@@ -29,6 +30,8 @@ export function StaffAccordionItem({ staffMember, staffData, assessmentId, onDat
   const { flags: featureFlags } = useFeatureFlags()
   // The superior assessor, then the reporting line only when that is someone else.
   const { superior } = staffMember
+  const superiorOnly = featureFlags.superiorOnlyAssessment
+  const isComplete = isStaffComplete(staffData, superiorOnly)
   const superiorLine = [
     superior.assessors.length > 0 && `${t('assessedByLabel')}: ${superior.assessors.join(", ")}`,
     superior.reportsTo && `${t('reportsToLabel')}: ${superior.reportsTo}`,
@@ -108,6 +111,15 @@ export function StaffAccordionItem({ staffMember, staffData, assessmentId, onDat
             {superiorLine && (
               <p className="text-xs text-muted-foreground text-left mt-0.5">{superiorLine}</p>
             )}
+            {!isComplete && (
+              <div className="mt-2">
+                <RaterStatusBadges
+                  selfStatus={staffMember.selfStatus}
+                  superiorStatus={staffMember.superiorStatus}
+                  superiorOnly={superiorOnly}
+                />
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2 mr-4">
             {staffMember.hasResults && (
@@ -144,13 +156,7 @@ export function StaffAccordionItem({ staffMember, staffData, assessmentId, onDat
                 )
               }
 
-              // Check if all competencies have both self and superior scores
-              const competencyEntries = Object.values(staffData?.competencies || {})
-              const allComplete = competencyEntries.length > 0 && competencyEntries.every(
-                (comp) => isResultComplete(comp.scores, featureFlags.superiorOnlyAssessment)
-              )
-
-              if (allComplete) {
+              if (isComplete) {
                 return (
                   <Badge className="gap-1 bg-green-600 hover:bg-green-700 text-white">
                     <IconCheck className="size-3" />

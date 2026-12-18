@@ -38,6 +38,8 @@ export interface Assessor {
   assessmentId: string
   assessorId: string
   type: string
+  /** Tukar Penilai / Nyahaktif: when this mapping stopped; null = still active. */
+  endedAt?: string | null
   staff?: Staff
   assessor?: Staff
 }
@@ -89,8 +91,17 @@ export interface StaffMemberWithResults {
   positionName: string
   gred?: string | null
   hasResults: boolean
+  /** Where this staff member's self and superior forms stand (see raterStatus in ./utils). */
+  selfStatus: RaterStatus
+  superiorStatus: RaterStatus
   superior: SuperiorLine
 }
+
+// Same rule as the Submission Tracking report (backend Submission.status.ts): SUBMITTED only
+// when every saved row is sent, DRAFT when any row is still a draft, NOT_STARTED when an
+// assessor is assigned but nothing is saved. NONE = no assessor of that type (e.g. the CEO
+// has no superior), so that form can never arrive.
+export type RaterStatus = "SUBMITTED" | "DRAFT" | "NOT_STARTED" | "NONE"
 
 // See describeSuperior in ./utils.
 export interface SuperiorLine {

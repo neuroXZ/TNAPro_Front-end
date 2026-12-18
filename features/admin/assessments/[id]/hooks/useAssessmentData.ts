@@ -14,7 +14,7 @@ import {
 } from "@/lib/api"
 import { formatGapRatioPercent } from "@/lib/gap-ratio"
 import { buildAncestorLookup, resolveForStaffUnit } from "@/lib/position-competency-resolution"
-import { describeSuperior } from "../utils"
+import { describeSuperior, raterStatus } from "../utils"
 import type {
   Assessment,
   AssessmentResult,
@@ -178,6 +178,25 @@ export function useAssessmentData(assessmentId: string) {
       .filter((a) => a.type?.toLowerCase() === "superior" && a.assessorId)
       .forEach((a) => superiorMappingsByStaff.set(a.staffId, [...(superiorMappingsByStaff.get(a.staffId) ?? []), a]))
 
+    // Draft/submitted row counts per staff and rater type (drafts included: they mean
+    // "started"), and which types still have an active assessor, for selfStatus/superiorStatus.
+    const assessorById = new Map(assessors.map((a) => [a.id, a]))
+    const countsByKey = new Map<string, { draft: number; submitted: number }>()
+    results.forEach((r) => {
+      const mapping = assessorById.get(r.assessorId)
+      if (!mapping) return
+      const key = `${mapping.staffId}:${mapping.type?.toLowerCase()}`
+      const counts = countsByKey.get(key) ?? { draft: 0, submitted: 0 }
+      if (r.status === "SUBMITTED") counts.submitted++
+      else counts.draft++
+      countsByKey.set(key, counts)
+    })
+    const activeAssessorKeys = new Set(
+      assessors.filter((a) => !a.endedAt).map((a) => `${a.staffId}:${a.type?.toLowerCase()}`)
+    )
+    const statusOf = (staffId: string, type: "self" | "superior") =>
+      raterStatus(countsByKey.get(`${staffId}:${type}`), activeAssessorKeys.has(`${staffId}:${type}`))
+
     return staff
       .map((staffMember) => {
         const hasResults = !!matrix[staffMember.id]
@@ -198,6 +217,8 @@ export function useAssessmentData(assessmentId: string) {
           positionName: position?.name || t("noPosition"),
           gred: staffMember.gred ?? null,
           hasResults,
+          selfStatus: statusOf(staffMember.id, "self"),
+          superiorStatus: statusOf(staffMember.id, "superior"),
           superior,
         }
       })

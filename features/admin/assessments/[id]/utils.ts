@@ -1,5 +1,5 @@
 import { formatGapRatioPercent } from "@/lib/gap-ratio"
-import type { SuperiorLine } from "./types"
+import type { RaterStatus, StaffCompetencyMatrix, SuperiorLine } from "./types"
 
 type PersonRef = { id: string; name: string | null }
 
@@ -40,6 +40,23 @@ export const isResultComplete = (
   scores: { self?: number; superior?: number },
   superiorOnly: boolean
 ) => (superiorOnly ? scores.superior !== undefined : scores.self !== undefined && scores.superior !== undefined)
+
+// One staff member is complete when every competency they were rated on has its scores
+// (isResultComplete). The Complete tab, the In Progress/Incomplete tab, the row badge and
+// the Average Statistics count all use this, so the tabs always add up to All Staff.
+export const isStaffComplete = (
+  staffData: StaffCompetencyMatrix[string] | undefined,
+  superiorOnly: boolean
+) => {
+  const entries = Object.values(staffData?.competencies ?? {})
+  return entries.length > 0 && entries.every((comp) => isResultComplete(comp.scores, superiorOnly))
+}
+
+/** A rater type's form state from its result rows in this assessment (see RaterStatus). */
+export const raterStatus = (counts: { draft: number; submitted: number } | undefined, hasAssessor: boolean): RaterStatus => {
+  if (counts && counts.draft + counts.submitted > 0) return counts.draft > 0 ? "DRAFT" : "SUBMITTED"
+  return hasAssessor ? "NOT_STARTED" : "NONE"
+}
 
 export const getGapColor = (gap?: number) => {
   if (gap === undefined) return "text-muted-foreground"

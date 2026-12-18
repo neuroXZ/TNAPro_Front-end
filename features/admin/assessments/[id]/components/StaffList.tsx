@@ -9,13 +9,11 @@ import {
 } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Accordion } from "@/components/ui/accordion"
-import { Badge } from "@/components/ui/badge"
-import { IconCheck, IconX, IconSearch, IconChartBar, IconClock } from "@tabler/icons-react"
+import { IconCheck, IconSearch, IconChartBar, IconClock } from "@tabler/icons-react"
 import { useTranslations } from "next-intl"
-import { usePositionGred } from "@/lib/position-gred"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
 import type { StaffMemberWithResults, StaffCompetencyMatrix, Position } from "../types"
-import { calculateAverages, isResultComplete } from "../utils"
+import { calculateAverages, isStaffComplete } from "../utils"
 import { StaffAccordionItem } from "./StaffAccordionItem"
 import { AverageTable } from "./AverageTable"
 
@@ -30,7 +28,6 @@ interface StaffListProps {
 
 export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpdate, gapRatioFloorNegative }: StaffListProps) {
   const t = useTranslations('AdminAssessmentDetailPage')
-  const positionGred = usePositionGred()
   const { flags: featureFlags } = useFeatureFlags()
   const superiorOnly = featureFlags.superiorOnlyAssessment
   const [searchQuery, setSearchQuery] = useState("")
@@ -49,8 +46,15 @@ export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpd
     return matchesSearch && matchesPosition
   })
 
-  const completedCount = filteredStaff.filter((s) => s.hasResults).length
-  const incompleteCount = filteredStaff.length - completedCount
+  // One rule for every tab (isStaffComplete), so Complete + In Progress/Incomplete = All Staff.
+  // Before, this tab counted only staff with no result at all, so someone whose self form
+  // was in but whose superior hadn't rated sat in neither tab (Waqaf An-Nur, 2026-12-18).
+  const completeStaff = filteredStaff.filter((s) => isStaffComplete(matrix[s.id], superiorOnly))
+  const pendingStaff = filteredStaff.filter((s) => !isStaffComplete(matrix[s.id], superiorOnly))
+  const completedCount = completeStaff.length
+  const incompleteCount = pendingStaff.length
+  const pendingCount = (type: "selfStatus" | "superiorStatus", status: string) =>
+    pendingStaff.filter((s) => s[type] === status).length
 
   // Get unique positions for filter
   const uniquePositions = Array.from(
@@ -69,16 +73,7 @@ export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpd
           <TabsTrigger value="all">{t('allStaffTab', { count: filteredStaff.length })}</TabsTrigger>
           <TabsTrigger value="completed" className="gap-2">
             <IconCheck className="size-3" />
-            {t('completeTab', { count: (() => {
-              return filteredStaff.filter(s => {
-                const staffData = matrix[s.id]
-                if (!staffData) return false
-                const competencyEntries = Object.values(staffData.competencies || {})
-                return competencyEntries.length > 0 && competencyEntries.every(
-                  comp => isResultComplete(comp.scores, superiorOnly)
-                )
-              }).length
-            })() })}
+            {t('completeTab', { count: completedCount })}
           </TabsTrigger>
           <TabsTrigger value="pending" className="gap-2">
             <IconClock className="size-3" />
@@ -136,15 +131,6 @@ export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpd
 
       <TabsContent value="completed" className="space-y-2">
         {(() => {
-          const completeStaff = filteredStaff.filter(s => {
-            const staffData = matrix[s.id]
-            if (!staffData) return false
-            const competencyEntries = Object.values(staffData.competencies || {})
-            return competencyEntries.length > 0 && competencyEntries.every(
-              comp => isResultComplete(comp.scores, superiorOnly)
-            )
-          })
-          
           return completeStaff.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               {t('noCompletedAssessmentsYet')}
@@ -171,27 +157,42 @@ export function StaffList({ allStaff, matrix, positions, assessmentId, onDataUpd
             {t('allStaffCompletedMsg')}
           </div>
         ) : (
-          <div className="space-y-2">
-            {filteredStaff
-              .filter((s) => !s.hasResults)
-              .map((staffMember) => (
-                <div key={staffMember.id} className="rounded-md border p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-base font-semibold">{staffMember.name}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {staffMember.orgId && `${staffMember.orgId} • `}
-                        {positionGred(staffMember.positionName, staffMember.gred)}
-                      </p>
-                    </div>
-                    <Badge className="gap-1 ml-4 bg-red-600 hover:bg-red-700 text-white">
-                      <IconX className="size-3" />
-                      {t('statusIncomplete')}
-                    </Badge>
-                  </div>
-                </div>
+          <>
+            <div className="rounded-lg border bg-muted/50 p-4 text-sm">
+              <p className="font-medium">{t('pendingSummaryTitle', { count: incompleteCount })}</p>
+              <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                {!superiorOnly && (
+                  <li>
+                    {t('pendingSummarySelf', {
+                      draft: pendingCount('selfStatus', 'DRAFT'),
+                      notStarted: pendingCount('selfStatus', 'NOT_STARTED'),
+                    })}
+                  </li>
+                )}
+                <li>
+                  {t('pendingSummarySuperior', {
+                    draft: pendingCount('superiorStatus', 'DRAFT'),
+                    notStarted: pendingCount('superiorStatus', 'NOT_STARTED'),
+                  })}
+                </li>
+                {pendingCount('superiorStatus', 'NONE') > 0 && (
+                  <li>{t('pendingSummaryNoSuperior', { count: pendingCount('superiorStatus', 'NONE') })}</li>
+                )}
+              </ul>
+              <p className="mt-2 text-xs text-muted-foreground">{t('pendingSummaryHint')}</p>
+            </div>
+            <Accordion type="single" collapsible className="w-full space-y-2">
+              {pendingStaff.map((staffMember) => (
+                <StaffAccordionItem
+                  key={staffMember.id}
+                  staffMember={staffMember}
+                  staffData={matrix[staffMember.id]}
+                  assessmentId={assessmentId}
+                  onDataUpdate={onDataUpdate}
+                />
               ))}
-          </div>
+            </Accordion>
+          </>
         )}
       </TabsContent>
 
