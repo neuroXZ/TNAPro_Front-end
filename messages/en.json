@@ -593,7 +593,21 @@
     "importFailedMessage": "Failed to import competencies",
     "importErrorRow": "Row {rowIndex}: {message}",
     "codeLabel": "Code",
-    "codePlaceholder": "e.g. SKL_BM001 (optional)"
+    "codePlaceholder": "e.g. SKL_BM001 (optional)",
+    "usageLoading": "Checking where this competency is used…",
+    "usageLoadError": "Could not check where this competency is used. A plain delete will be refused if it is still mapped.",
+    "usagePosition": "Position",
+    "usageUnit": "Unit",
+    "usageLevel": "Required level",
+    "usageAllUnits": "All units",
+    "usageTrainings": "Trainings",
+    "usageSkipped": "will be skipped",
+    "deleteUsedSingle": "\"{name}\" is mapped to {positions, plural, one {# position} other {# positions}} and {trainings, plural, one {# training} other {# trainings}}. Deleting it also removes these mappings. This action cannot be undone.",
+    "deleteBlockedSingle": "\"{name}\" cannot be deleted because assessment results are recorded against it.",
+    "deleteBlockedLine": "{name}: {count, plural, one {# assessment result} other {# assessment results}} in {cycles}",
+    "deleteWithMappings": "Delete with {count, plural, one {# mapping} other {# mappings}}",
+    "deleteCountButton": "Delete {count, plural, one {# competency} other {# competencies}}",
+    "deleteBulkSummary": "{deletable, plural, one {# competency} other {# competencies}} will be deleted together with {mappings, plural, one {# mapping} other {# mappings}}.{blocked, plural, =0 {} one { # with assessment results will be skipped.} other { # with assessment results will be skipped.}}"
   },
   "CompetencyDictionary": {
     "definition": "Definition",

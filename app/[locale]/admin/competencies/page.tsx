@@ -188,33 +188,40 @@ export default function CompetencyManagementPage() {
     setIsDeleteDialogOpen(true)
   }
 
-  const handleDeleteConfirm = async () => {
-    try {
-      if (deletingCompetency) {
-        // Single delete
-        await competencyAPI.delete(deletingCompetency.id)
-        toast.success(t('deleteSuccess'))
-      } else {
-        // Bulk delete
-        const selectedRows = table.getFilteredSelectedRowModel().rows
-        const deletePromises = selectedRows.map((row) =>
-          competencyAPI.delete(row.original.id)
-        )
-        await Promise.all(deletePromises)
-        toast.success(t('deletedMultiple', { count: selectedRows.length }))
-        setRowSelection({})
+  // The dialog has already shown the admin what each competency is mapped
+  // to; withMappings removes those mappings with it. Competencies with
+  // recorded assessment results are left out by the dialog (the backend
+  // refuses them anyway). One at a time, so one failure doesn't hide which
+  // others went through.
+  const handleDeleteConfirm = async (ids: string[], withMappings: boolean) => {
+    const isBulk = !deletingCompetency
+    let deleted = 0
+    let firstError: string | undefined
+    for (const id of ids) {
+      try {
+        if (withMappings) await competencyAPI.deleteWithMappings(id)
+        else await competencyAPI.delete(id)
+        deleted++
+      } catch (error: unknown) {
+        // A 409 carries the backend's reason (still in use / has results),
+        // more useful to the admin than the generic fallback.
+        const backendMessage = axios.isAxiosError(error) ? error.response?.data?.error : undefined
+        firstError ??= backendMessage || t('deleteError')
+        console.error(error)
       }
+    }
+
+    if (deleted > 0) {
+      toast.success(isBulk ? t('deletedMultiple', { count: deleted }) : t('deleteSuccess'))
+    }
+    if (firstError) toast.error(firstError)
+
+    if (deleted > 0 || !firstError) {
       setIsDeleteDialogOpen(false)
       setDeletingCompetency(null)
-      fetchCompetencies()
-    } catch (error: unknown) {
-      // A 409 here means the backend blocked the delete because the
-      // competency is still mapped elsewhere (position/training/assessment) —
-      // that message is more useful to the admin than the generic fallback.
-      const backendMessage = axios.isAxiosError(error) ? error.response?.data?.error : undefined
-      toast.error(backendMessage || t('deleteError'))
-      console.error(error)
+      if (isBulk) setRowSelection({})
     }
+    fetchCompetencies()
   }
 
   const handleDownloadTemplate = async () => {
@@ -361,8 +368,11 @@ export default function CompetencyManagementPage() {
       <CompetencyDeleteDialog
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
-        deletingCompetency={deletingCompetency}
-        selectedCount={table.getFilteredSelectedRowModel().rows.length}
+        competencies={
+          deletingCompetency
+            ? [deletingCompetency]
+            : table.getFilteredSelectedRowModel().rows.map((row) => row.original)
+        }
         onConfirm={handleDeleteConfirm}
       />
 

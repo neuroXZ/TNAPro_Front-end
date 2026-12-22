@@ -13,8 +13,45 @@ export interface PositionCompetencyDeleteImpact {
   assessments: string[];
 }
 
+// What still points at a competency (POST /competency/usage), shown in the
+// delete dialog so the admin sees which positions/trainings use it.
+export interface CompetencyUsage {
+  competencyId: string;
+  name: string | null;
+  code: string | null;
+  positions: Array<{
+    id: string;
+    positionId: string | null;
+    positionName: string | null;
+    unitId: string | null;
+    unitName: string | null;
+    level: number | null;
+    source: 'MANUAL' | 'TEMPLATE';
+  }>;
+  trainings: Array<{ id: string; trainingId: string | null; trainingName: string | null }>;
+  assessmentResults: number;
+  assessments: string[];
+}
+
 export const competencyAPI = {
   ...createCrudApi('/competency'),
+
+  // Read-only usage for one or more competencies (not cached: it must be
+  // current at the moment the admin confirms a delete).
+  getUsage: async (ids: string[]): Promise<CompetencyUsage[]> => {
+    const response = await api.post('/competency/usage', { ids });
+    return response.data;
+  },
+
+  // Deletes the competency and every position/training mapping that uses it.
+  // The backend still refuses when assessment results are recorded against it.
+  deleteWithMappings: async (id: string) => {
+    const response = await api.delete(`/competency/${id}`, { params: { withMappings: 'true' } });
+    invalidateApiCache('/competency');
+    invalidateApiCache('/positioncompetency');
+    invalidateApiCache('/trainingcompetency');
+    return response.data;
+  },
 
   // Competency dictionary: the competency (with cluster) plus its per-level
   // indicators, ordered by level then sortOrder. Reference only.

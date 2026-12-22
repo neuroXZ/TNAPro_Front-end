@@ -593,7 +593,21 @@
     "importFailedMessage": "Gagal import kompetensi",
     "importErrorRow": "Baris {rowIndex}: {message}",
     "codeLabel": "Kod",
-    "codePlaceholder": "cth. SKL_BM001 (pilihan)"
+    "codePlaceholder": "cth. SKL_BM001 (pilihan)",
+    "usageLoading": "Menyemak penggunaan kompetensi ini…",
+    "usageLoadError": "Tidak dapat menyemak penggunaan kompetensi ini. Padam biasa akan ditolak jika ia masih dipetakan.",
+    "usagePosition": "Jawatan",
+    "usageUnit": "Unit",
+    "usageLevel": "Tahap diperlukan",
+    "usageAllUnits": "Semua unit",
+    "usageTrainings": "Latihan",
+    "usageSkipped": "akan dilangkau",
+    "deleteUsedSingle": "\"{name}\" dipetakan kepada {positions} jawatan dan {trainings} latihan. Memadamnya turut membuang pemetaan ini. Tindakan ini tidak boleh dibatalkan.",
+    "deleteBlockedSingle": "\"{name}\" tidak boleh dipadam kerana terdapat keputusan penilaian yang direkodkan untuknya.",
+    "deleteBlockedLine": "{name}: {count} keputusan penilaian dalam {cycles}",
+    "deleteWithMappings": "Padam bersama {count} pemetaan",
+    "deleteCountButton": "Padam {count} kompetensi",
+    "deleteBulkSummary": "{deletable} kompetensi akan dipadam bersama {mappings} pemetaan.{blocked, plural, =0 {} other { # yang mempunyai keputusan penilaian akan dilangkau.}}"
   },
   "CompetencyDictionary": {
     "definition": "Definisi",
