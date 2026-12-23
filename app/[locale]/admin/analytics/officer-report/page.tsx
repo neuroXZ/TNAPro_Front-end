@@ -11,7 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSettings } from "@/hooks/use-settings";
 import { assessmentAPI, officerReportAPI, type OfficerReportSummary } from "@/lib/api";
+import { useRouter } from "@/navigation";
 
 interface Assessment {
   id: string;
@@ -22,8 +24,24 @@ interface Assessment {
 const fileNameOf = (disposition: unknown) =>
   (typeof disposition === "string" && /filename="([^"]+)"/.exec(disposition)?.[1]) || "Laporan_Keputusan_TNA.xlsx";
 
-/** Results per officer in the client's own Excel layout (Setting.officerReportEnabled). */
+/**
+ * Results per officer in the client's own Excel layout. Only for clients with
+ * Setting.officerReportEnabled: anyone else who types the address is sent to
+ * the dashboard without seeing the page. The API refuses them as well (403).
+ */
 export default function OfficerReportPage() {
+  const { settings, isLoading } = useSettings();
+  const router = useRouter();
+  const enabled = settings.officerReportEnabled;
+
+  useEffect(() => {
+    if (!isLoading && !enabled) router.replace("/admin/dashboard");
+  }, [isLoading, enabled, router]);
+
+  return enabled ? <OfficerReport /> : <Skeleton className="h-56 w-full" />;
+}
+
+function OfficerReport() {
   const t = useTranslations("AdminOfficerReportPage");
   const [assessments, setAssessments] = useState<Assessment[] | null>(null);
   const [assessmentId, setAssessmentId] = useState("");
