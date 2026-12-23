@@ -247,6 +247,28 @@ export const submissionAPI = {
   },
 };
 
+// Officer results report in the client's own Excel layout. Only for clients with
+// Setting.officerReportEnabled; the backend answers 403 for the rest.
+export interface OfficerReportSummary {
+  assessmentId: string;
+  assessmentName: string | null;
+  expected: number;
+  submitted: number;
+  missingInfo: number;
+}
+
+export const officerReportAPI = {
+  getSummary: async (assessmentId: string): Promise<OfficerReportSummary> => {
+    const response = await api.get('/officerreport/summary', { params: { assessmentId } });
+    return response.data;
+  },
+
+  // Longer than the default 30 s: exports run one at a time on the server.
+  exportXlsx: async (assessmentId: string) => {
+    return api.get('/officerreport/export', { params: { assessmentId }, responseType: 'blob', timeout: 120000 });
+  },
+};
+
 // Assessment reminders ("Hantar Peringatan" on Submission Tracking). One
 // combined email per person still pending; assessorRowIds = the rows the admin
 // filtered (omit for everyone pending). Sent through the mail queue.

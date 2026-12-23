@@ -19,6 +19,7 @@ import { useAuth } from "@/providers/auth-provider"
 import { settingAPI } from "@/lib/api"
 import { useTranslations } from "next-intl"
 import { useFeatureFlags } from "@/hooks/use-feature-flags"
+import { useSettings } from "@/hooks/use-settings"
 import {
   Sidebar,
   SidebarContent,
@@ -34,6 +35,7 @@ export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>)
   const t = useTranslations('AdminSidebar')
   const [logoPath, setLogoPath] = React.useState<string | null>(null)
   const { flags: featureFlags } = useFeatureFlags()
+  const { settings: appSettings } = useSettings()
 
   const navMainItems = [
     {
@@ -110,6 +112,7 @@ export function AdminSidebar({ ...props }: React.ComponentProps<typeof Sidebar>)
         { title: t('competencyGapByGrade'), url: "/admin/analytics/competency-gap-by-grade" },
         { title: t('trainingDemand'), url: "/admin/analytics/training-demand" },
         { title: t('comparisons'), url: "/admin/analytics/comparisons" },
+        ...(appSettings.officerReportEnabled ? [{ title: t('officerReport'), url: "/admin/analytics/officer-report" }] : []),
       ],
     },
     {

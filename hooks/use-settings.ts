@@ -13,6 +13,7 @@ export interface AppSettings {
   hideCompetenciesFromStaff: boolean
   selfResultVisibility: SelfResultVisibility
   superiorCanViewSubordinateIdp: boolean
+  officerReportEnabled: boolean
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -21,6 +22,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   hideCompetenciesFromStaff: false,
   selfResultVisibility: 'OFF',
   superiorCanViewSubordinateIdp: false,
+  officerReportEnabled: false,
 }
 
 export function useSettings() {
@@ -40,6 +42,7 @@ export function useSettings() {
           hideCompetenciesFromStaff: row?.hideCompetenciesFromStaff ?? false,
           selfResultVisibility: row?.selfResultVisibility ?? 'OFF',
           superiorCanViewSubordinateIdp: row?.superiorCanViewSubordinateIdp ?? false,
+          officerReportEnabled: row?.officerReportEnabled ?? false,
         })
       })
       .catch(() => {
