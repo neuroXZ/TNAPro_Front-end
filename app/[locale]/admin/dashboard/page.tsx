@@ -34,6 +34,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { AppDate } from "@/components/app-date"
+import { assessmentClosesAt, isAssessmentEnded, isAssessmentOpen } from "@/lib/assessment-period"
 
 interface DashboardStats {
   totalStaff: number
@@ -84,17 +85,10 @@ export default function AdminDashboard() {
 
       // Calculate active assessments (within date range)
       const currentDate = new Date()
-      const activeAssessments = assessmentData.filter((assessment: any) => {
-        const startDate = new Date(assessment.startDate)
-        const endDate = new Date(assessment.endDate)
-        return currentDate >= startDate && currentDate <= endDate
-      })
+      const activeAssessments = assessmentData.filter((assessment: any) => isAssessmentOpen(assessment, currentDate))
 
       // Calculate overdue assessments
-      const overdueAssessments = assessmentData.filter((assessment: any) => {
-        const endDate = new Date(assessment.endDate)
-        return currentDate > endDate
-      })
+      const overdueAssessments = assessmentData.filter((assessment: any) => isAssessmentEnded(assessment.endDate, currentDate))
 
       // Calculate pending evaluations (assessments with partial results)
       const staffWithResults = new Set(assessmentResults.map((result: any) => result.assessorId))
@@ -493,7 +487,7 @@ function DataTablesPreview() {
       const upcoming = assessments
         .filter((assessment: any) => {
           const endDate = new Date(assessment.endDate)
-          return endDate >= currentDate && endDate <= nextWeek
+          return !isAssessmentEnded(assessment.endDate, currentDate) && endDate <= nextWeek
         })
         .sort((a: any, b: any) => new Date(a.endDate).getTime() - new Date(b.endDate).getTime())
         .slice(0, 5)
@@ -588,7 +582,8 @@ function DataTablesPreview() {
             <div className="space-y-3">
               {upcomingDeadlines.map((assessment: any) => {
                 const endDate = new Date(assessment.endDate)
-                const daysLeft = Math.ceil((endDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+                // Whole days after today; 0 = today is the last day
+                const daysLeft = Math.floor((assessmentClosesAt(assessment.endDate)!.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
                 
                 return (
                   <div key={assessment.id} className="flex items-center justify-between p-2 rounded border">

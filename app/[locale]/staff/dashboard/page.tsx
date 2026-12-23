@@ -20,11 +20,14 @@ import {
   IconChecks
 } from "@tabler/icons-react"
 import { useAuth } from "@/providers/auth-provider"
-import { staffAPI, assessmentAPI, trainingAPI, idpAPI, rtnAPI } from "@/lib/api"
+import { assessmentAPI, assessmentResultAPI, assessorAPI, trainingAPI, idpAPI, rtnAPI } from "@/lib/api"
 import { useRouter } from "next/navigation"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { AppDate } from "@/components/app-date"
 import { useSettings } from "@/hooks/use-settings"
+import { useFeatureFlags } from "@/hooks/use-feature-flags"
+import { isAssessmentEnded } from "@/lib/assessment-period"
+import { countMyForms, type CycleFormCount } from "@/lib/my-assessment-forms"
 
 interface DashboardStats {
   totalCompetencies: number
@@ -91,6 +94,8 @@ export default function StaffDashboard() {
   const { settings, isLoading: settingsLoading } = useSettings()
   const hideTraining = settings.hideTrainingFromStaff
   const hideIdp = settings.hideIdpFromStaff
+  const { flags: featureFlags, isLoading: flagsLoading } = useFeatureFlags()
+  const superiorOnly = featureFlags.superiorOnlyAssessment
   const [stats, setStats] = useState<DashboardStats>({
     totalCompetencies: 0,
     completedAssessments: 0,
@@ -99,6 +104,8 @@ export default function StaffDashboard() {
     upcomingTraining: 0
   })
   const [assessments, setAssessments] = useState<Assessment[]>([])
+  // The user's pending/submitted forms per assessment cycle
+  const [formCounts, setFormCounts] = useState<Record<string, CycleFormCount>>({})
   const [trainings, setTrainings] = useState<Training[]>([])
   const [recommendedTrainings, setRecommendedTrainings] = useState<RecommendedTrainingRecord[]>([])
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string>('')
@@ -111,18 +118,30 @@ export default function StaffDashboard() {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    if (settingsLoading) return
+    if (settingsLoading || flagsLoading || !user?.id) return
     fetchDashboardData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingsLoading])
+  }, [settingsLoading, flagsLoading, user?.id])
 
   const fetchDashboardData = async () => {
     try {
       setIsLoading(true)
 
-      // Fetch assessments
-      const assessmentsData = await assessmentAPI.getAll()
+      // Fetch assessments, and the user's own forms in them
+      const [assessmentsData, mappings, results] = await Promise.all([
+        assessmentAPI.getAll(),
+        assessorAPI.getAllWithEnded(),
+        assessmentResultAPI.getAll(),
+      ])
       setAssessments(assessmentsData)
+      const counts = countMyForms({
+        userId: user?.id ?? "",
+        cycles: assessmentsData,
+        mappings,
+        results,
+        superiorOnly,
+      })
+      setFormCounts(counts)
 
       // Fetch trainings
       const trainingsData = await trainingAPI.getAll()
@@ -177,20 +196,14 @@ export default function StaffDashboard() {
 
       // Calculate stats
       const now = new Date()
-      const pendingAssessments = assessmentsData.filter((a: Assessment) =>
-        new Date(a.endDate) > now
-      )
-      const completedAssessments = assessmentsData.filter((a: Assessment) =>
-        new Date(a.endDate) <= now
-      )
       const upcomingTraining = trainingsData.filter((t: Training) =>
         new Date(t.startDate) > now
       )
 
       setStats({
         totalCompetencies: 0, // Will be updated when we have competency API
-        completedAssessments: completedAssessments.length,
-        pendingAssessments: pendingAssessments.length,
+        completedAssessments: Object.values(counts).reduce((sum, c) => sum + c.submitted, 0),
+        pendingAssessments: Object.values(counts).reduce((sum, c) => sum + c.pending, 0),
         trainingAttended: trainingsData.length - upcomingTraining.length,
         upcomingTraining: upcomingTraining.length
       })
@@ -204,18 +217,23 @@ export default function StaffDashboard() {
   const getAssessmentStatus = (assessment: Assessment) => {
     const now = new Date()
     const startDate = new Date(assessment.startDate)
-    const endDate = new Date(assessment.endDate)
 
     if (now < startDate) return { label: t('statusUpcoming'), color: "bg-blue-500" }
-    if (now > endDate) return { label: t('statusCompleted'), color: "bg-green-500" }
+    if (isAssessmentEnded(assessment.endDate, now)) return { label: t('statusCompleted'), color: "bg-green-500" }
     return { label: t('statusActive'), color: "bg-orange-500" }
   }
 
-  const pendingAssessments = assessments.filter(a => {
-    const now = new Date()
-    const endDate = new Date(a.endDate)
-    return endDate > now
-  }).slice(0, 3)
+  const pendingAssessments = assessments
+    .filter(a => (formCounts[a.id]?.pending ?? 0) > 0)
+    .slice(0, 3)
+
+  // Self-assessment has its own page; with only subordinates left to rate (or
+  // no self-assessment on this deployment) go to the Superior Assessment page.
+  const openAssessment = (assessmentId: string) => {
+    router.push(formCounts[assessmentId]?.selfPending
+      ? `/staff/assessments/${assessmentId}`
+      : '/staff/superior-assessments')
+  }
 
   const upcomingTrainings = trainings.filter(t => {
     const now = new Date()
@@ -451,7 +469,7 @@ export default function StaffDashboard() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => router.push('/staff/assessments')}
+                onClick={() => router.push(superiorOnly ? '/staff/superior-assessments' : '/staff/assessments')}
               >
                 {t('viewAll')}
                 <IconArrowRight className="size-4 ml-1" />
@@ -473,7 +491,7 @@ export default function StaffDashboard() {
                     <div
                       key={assessment.id}
                       className="flex items-start justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
-                      onClick={() => router.push(`/staff/assessments/${assessment.id}`)}
+                      onClick={() => openAssessment(assessment.id)}
                     >
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
@@ -484,6 +502,8 @@ export default function StaffDashboard() {
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
                           {t('dueLabel')} <AppDate value={assessment.endDate} pattern="dd MMM yyyy" />
+                          {" • "}
+                          {t('formsLeft', { count: formCounts[assessment.id]?.pending ?? 0 })}
                         </p>
                       </div>
                       <IconArrowRight className="size-4 text-muted-foreground" />

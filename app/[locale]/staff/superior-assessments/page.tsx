@@ -13,6 +13,8 @@ import { useTranslations } from "next-intl"
 import { useSettings } from "@/hooks/use-settings"
 import { AppDate } from "@/components/app-date"
 import { usePositionGred } from "@/lib/position-gred"
+import { isAssessmentOpen } from "@/lib/assessment-period"
+import { isFormSubmitted } from "@/lib/my-assessment-forms"
 
 interface Assessment {
   id: string
@@ -166,12 +168,7 @@ export default function SuperiorAssessmentsPage() {
     }
   }
 
-  const isWithinPeriod = (assessment: Assessment) => {
-    const now = new Date()
-    const start = new Date(assessment.startDate)
-    const end = new Date(assessment.endDate)
-    return now >= start && now <= end
-  }
+  const isWithinPeriod = (assessment: Assessment) => isAssessmentOpen(assessment)
 
   const checkAssessmentCompletion = async (assessmentId: string, subordinateId: string, assessorId: string) => {
     try {
@@ -382,8 +379,7 @@ export default function SuperiorAssessmentsPage() {
                         // Completed only once submitted. Any saved row used to count, so a
                         // superior who only pressed "Save Draft" saw "Completed" and never
                         // submitted (KOOP UAT 1, 2026-10-12).
-                        const isCompleted = subordinate.position?.id && subordinateResults.length > 0
-                          && subordinateResults.every((r: any) => r.status === 'SUBMITTED')
+                        const isCompleted = subordinate.position?.id && isFormSubmitted(subordinateResults)
                         
                         // The IDP link stays available after the assessment
                         // period closes; that is when it is most useful. The

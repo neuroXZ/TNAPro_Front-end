@@ -225,6 +225,7 @@
     "pendingAssessmentsDesc": "Assessments that need your attention",
     "viewAll": "View All",
     "dueLabel": "Due:",
+    "formsLeft": "{count, plural, one {# form left to submit} other {# forms left to submit}}",
     "noPendingAssessments": "No pending assessments",
     "recommendedTraining": "Recommended Training",
     "recommendedTrainingDesc": "Training recommendations based on your assessment",

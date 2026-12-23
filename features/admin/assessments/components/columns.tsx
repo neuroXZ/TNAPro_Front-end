@@ -8,6 +8,7 @@ import { IconEye, IconEdit, IconTrash, IconArrowUp, IconArrowDown, IconArrowsSor
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { AppDate } from "@/components/app-date"
+import { isAssessmentEnded } from "@/lib/assessment-period"
 
 export interface Assessment {
   id: string
@@ -132,11 +133,10 @@ export const getColumns = (
       }
 
       const start = new Date(startDate)
-      const end = new Date(endDate)
 
       if (now < start) {
         return <Badge className="bg-yellow-600 hover:bg-yellow-700 text-white">{t("statusComingSoon")}</Badge>
-      } else if (now >= start && now <= end) {
+      } else if (!isAssessmentEnded(endDate, now)) {
         return <Badge className="bg-green-600 hover:bg-green-700 text-white">{t("statusActive")}</Badge>
       } else {
         return <Badge className="bg-red-600 hover:bg-red-700 text-white">{t("statusEnded")}</Badge>

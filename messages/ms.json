@@ -225,6 +225,7 @@
     "pendingAssessmentsDesc": "Penilaian yang memerlukan perhatian anda",
     "viewAll": "Lihat Semua",
     "dueLabel": "Tamat:",
+    "formsLeft": "{count} borang belum dihantar",
     "noPendingAssessments": "Tiada penilaian tertunda",
     "recommendedTraining": "Latihan Disyorkan",
     "recommendedTrainingDesc": "Cadangan latihan berdasarkan penilaian anda",

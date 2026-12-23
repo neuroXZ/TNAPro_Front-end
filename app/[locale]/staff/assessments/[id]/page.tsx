@@ -48,6 +48,7 @@ import { AppDate } from "@/components/app-date"
 import { SubmitConfirmDialog } from "@/components/assessment/submit-confirm-dialog"
 import { mergeBatchResults, toBatchItems } from "@/lib/assessment-batch-save"
 import { FormattedDescription } from "@/features/competency-dictionary/formatted-description"
+import { isAssessmentOpen } from "@/lib/assessment-period"
 
 interface Assessment {
   id: string
@@ -362,11 +363,7 @@ function AssessmentDetailPageContent() {
   }
 
   const isWithinPeriod = () => {
-    if (!assessment) return false
-    const now = new Date()
-    const start = new Date(assessment.startDate)
-    const end = new Date(assessment.endDate)
-    return now >= start && now <= end
+    return !!assessment && isAssessmentOpen(assessment)
   }
 
   const isAssessmentSubmitted = () => {
